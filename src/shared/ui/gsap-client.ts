@@ -26,6 +26,11 @@ export function loadGsap(): Promise<GsapModules> {
       const { SplitText } = splitTextModule;
       gsap.registerPlugin(ScrollTrigger, SplitText);
       return { gsap, ScrollTrigger, SplitText };
+    }).catch((error: unknown) => {
+      // A failed chunk fetch (e.g. network suspended) must not be cached forever:
+      // let the next caller retry.
+      modulesPromise = null;
+      throw error;
     });
   }
   return modulesPromise;

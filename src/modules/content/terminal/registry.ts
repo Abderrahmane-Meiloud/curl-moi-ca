@@ -11,7 +11,7 @@ import { renderExploreDetailText } from "@/modules/content/terminal/renderers/ex
 import { renderExploreText } from "@/modules/content/terminal/renderers/explore";
 import { renderHelpText } from "@/modules/content/terminal/renderers/help";
 import { renderHomeText } from "@/modules/content/terminal/renderers/home";
-import { renderPlaygroundTerminalNotice } from "@/modules/content/terminal/playground-routes";
+import { renderPlaygroundText } from "@/modules/content/terminal/renderers/playground";
 import { matchRoutePattern } from "@/platform/http/terminal-routes";
 
 /**
@@ -54,7 +54,7 @@ const RENDERERS: Record<ContentRouteId, (context: RenderContext) => Promise<stri
     const detail = await getExploreDetailContent(params.id);
     return detail ? renderExploreDetailText(detail, origin, undefined, colors) : null;
   },
-  playground: async ({ origin, colors }) => renderPlaygroundTerminalNotice(origin, undefined, colors),
+  playground: async ({ origin, colors }) => renderPlaygroundText(origin, undefined, colors),
 };
 
 export async function resolveContentTerminalText(

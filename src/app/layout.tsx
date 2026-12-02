@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { SITE_NAME } from "@/config/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "curl-moi ça",
-  description: "curl-moi ça — une application, deux représentations, une seule source de vérité.",
+  title: SITE_NAME,
+  description: `${SITE_NAME} — une application, deux représentations, une seule source de vérité.`,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

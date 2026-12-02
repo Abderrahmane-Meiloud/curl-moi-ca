@@ -85,3 +85,6 @@ export const CONTENT_ROUTES: readonly ContentRoute[] = [
     navOrder: 4,
   },
 ];
+
+/** Routes offered as tabs in the playground comparison. */
+export const PLAYGROUND_ROUTES: readonly ContentRoute[] = CONTENT_ROUTES.filter((route) => route.playground);

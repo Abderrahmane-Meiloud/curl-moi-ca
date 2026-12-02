@@ -1,4 +1,5 @@
 import { getHelpContent } from "@/modules/content/content.service";
+import { SITE_NAME } from "@/config/site";
 import { getPublicOrigin } from "@/platform/http/origin";
 import { CodeBlock } from "@/shared/ui/CodeBlock";
 import { Section } from "@/shared/ui/Section";
@@ -13,7 +14,7 @@ export default async function HelpPage() {
 
   return (
     <>
-      <SiteHeader title="curl-moi ça" links={content.navLinks} />
+      <SiteHeader title={SITE_NAME} links={content.navLinks} />
 
       <main className="mx-auto max-w-3xl flex-1 px-6 py-16">
         <h1 className="font-serif text-3xl text-foreground sm:text-4xl">{content.title}</h1>

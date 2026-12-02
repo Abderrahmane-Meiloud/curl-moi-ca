@@ -1,4 +1,5 @@
 import type { ExploreDetailContent } from "@/modules/content/content.models";
+import { SITE_NAME } from "@/config/site";
 import { brandHeader, navigationCommandsBlock, numberedSection } from "@/modules/content/terminal/blocks";
 import { composePage, DEFAULT_WIDTH, keyValueRows, paragraph } from "@/platform/terminal/layout";
 
@@ -10,7 +11,7 @@ export function renderExploreDetailText(
 ): string {
   return composePage(
     [
-      brandHeader("curl-moi ça", content.resource.title, width, colors),
+      brandHeader(SITE_NAME, content.resource.title, width, colors),
       numberedSection(
         1,
         "Détail",
@@ -25,7 +26,6 @@ export function renderExploreDetailText(
         width,
         colors
       ),
-    ],
-    width
+    ]
   );
 }

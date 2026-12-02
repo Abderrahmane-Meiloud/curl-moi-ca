@@ -38,12 +38,10 @@ src/
 
   modules/
     content/                             The one feature this app has today.
-      content.models.ts                  DOMAIN: zod schemas + inferred types
-                                          (StatItem, ResourceItem, CurlExample,
-                                          NavLink, RouteInfo, HomeContent,
-                                          HelpContent, DashboardContent,
-                                          ExploreContent, ExploreDetailContent,
-                                          PlaygroundRoute). No imports except zod.
+      content.models.ts                  DOMAIN: view-model types, plus zod
+                                          schemas only for data parsed at runtime
+                                          (ResourceItem, NavLink). No imports
+                                          except zod.
       content.repository.ts              DOMAIN: the `ContentRepository`
                                           contract — an interface, nothing else.
       content.repository.in-memory.ts    INFRASTRUCTURE: the only concrete
@@ -64,13 +62,10 @@ src/
       terminal/
         blocks.ts                        PRESENTATION (terminal): feature-
         registry.ts                        specific text blocks; the path-key
-        playground-routes.ts                dispatch resolver (handles the
-        renderers/                          dynamic explore/:id family too);
-          home.ts, help.ts,                 the Playground-only helper that
-          dashboard.ts, explore.ts,          composes application + terminal
-          explore-detail.ts                 presentation (the one place that's
-                                             allowed to do both); and the five
-                                             full-page terminal renderers.
+        renderers/                          dispatch resolver (catalog-driven,
+          home.ts, help.ts,                 handles explore/[id] too); and the
+          dashboard.ts, explore.ts,          six page renderers (the Playground
+          explore-detail.ts, playground.ts   one is a short web-only notice).
 
   platform/                              Reusable, feature-agnostic.
     http/
@@ -157,12 +152,13 @@ catches a real violation):
 - **Application** (`content.service.ts`) depends on the domain contract and
   may read static fixture data directly, but never the *concrete*
   repository implementation (only `composition.ts` does that) and never
-  terminal presentation. The Playground page needs both a view model and
-  rendered terminal text for the same route; that composition lives in
-  `modules/content/terminal/playground-routes.ts` (a presentation-layer
-  file, allowed to depend on both), not in `content.service.ts`.
+  terminal presentation. The Playground page needs rendered terminal text
+  for a route; it calls the same `resolveContentTerminalText()` the real curl
+  response uses, not a second dispatch, and not `content.service.ts`.
 - **Platform** (`platform/http/*`, `platform/terminal/*`) never depends on
-  anything under `modules/` or `app/`, and never imports React or Next.
+  anything under `modules/` or `app/`. `platform/terminal/*` never imports
+  React or Next; `platform/http/origin.ts` is the only platform file that
+  touches Next (`next/headers`).
 - **Shared UI** (`shared/ui/*`) never depends on anything under `modules/`.
 - `app/*` and `proxy.ts` are the framework-boundary adapters and may depend
   on anything (that's their job).
@@ -208,7 +204,7 @@ rewrite decisions with real `NextRequest`s.
 
 `/playground` is deliberately **not** rewritten to a React-rendered HTML
 blob for curl: it has its own short, honest terminal notice
-(`renderPlaygroundTerminalNotice()`) explaining it's a web-only comparison
+(`renderPlaygroundText()`) explaining it's a web-only comparison
 tool and pointing to the real terminal routes it compares — useful text,
 rather than a disguised or unhelpful response.
 
@@ -238,3 +234,39 @@ and `SiteFooter.tsx` are used by all six pages.
   keyboard focus, and real interaction (clicking filter chips, submitting
   the search form, switching Playground tabs) — not just that a page
   loads.
+
+## Integrating the national topic
+
+**Stable infrastructure — extend, don't rewrite:** `platform/http/*`
+(negotiation, route matching, origin validation, terminal headers/404),
+`platform/terminal/*` (width, sanitizing, layout primitives, ANSI),
+`proxy.ts`, `app/terminal-response/`, `shared/ui/*`, `app/globals.css` design
+tokens, `scripts/check-architecture.mjs` and the test/verification tooling.
+`platform/terminal/ansi.ts` holds the brand palette (three colors); change
+it only for a deliberate re-theme.
+
+**Expected to change — the feature module `modules/content/`:**
+
+| You want to… | Edit |
+| --- | --- |
+| Replace the data | `content.fixtures.ts` (`RESOURCES`, copy, curl examples). Resource fields: `content.models.ts` (`ResourceItemSchema`) |
+| Define new models | `content.models.ts` (plain interfaces; add a zod schema only if the data is parsed at runtime) |
+| Add business logic | `content.service.ts` — the single place that builds view models for **both** web and terminal (search/filter lives in `getExploreContent`) |
+| Use another store | implement `ContentRepository` (`content.repository.ts`); switch it in `composition.ts` only. Widen the interface (e.g. `findById`, `search`) when a real store needs it |
+| Add a page | 1) entry in `routes.ts` (`CONTENT_ROUTES`: path, label, `terminal: "full" \| "notice"`, nav order); 2) `src/app/<path>/page.tsx` calling the service; 3) `terminal/renderers/<name>.ts` composing `terminal/blocks.ts`/`platform/terminal/layout` primitives; 4) register it in `RENDERERS` in `terminal/registry.ts` (typed — omission is a compile error). `proxy.ts`, the dashboard route table, navigation and the 404 behavior need no change |
+| Add a terminal block | `terminal/blocks.ts` (feature-specific) or `platform/terminal/layout.ts` (generic) |
+| Add a validated POST | new route handler under `src/app/`; validate with zod in the service. `proxy.ts` currently passes non-GET/HEAD through untouched, which already suits this |
+
+**Keep one source of truth:** pages and renderers read only view models from
+`content.service.ts`; never put data or business rules in a page or a
+renderer. Copyable commands come from `curl-command.ts`; the app name from
+`config/site.ts`.
+
+**Verify a new feature:** `npm run typecheck && npm run lint &&
+npm run check:architecture && npm test` (the architecture test fails when a
+catalog route has no `page.tsx`); `npm run build && npm run verify:http`
+(add checks for the new route to `tests/integration/verify-http.mjs`);
+`npm run test:e2e`. Tests that assert the current dataset's wording
+(`registry.test.ts`, `renderers.test.ts`, `content.service.test.ts`,
+`verify-http.mjs`, `pages.spec.ts`) are the ones to update when the content
+is replaced.

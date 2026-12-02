@@ -1,4 +1,5 @@
 import type { ExploreContent } from "@/modules/content/content.models";
+import { SITE_NAME } from "@/config/site";
 import {
   brandHeader,
   exploreSummaryLine,
@@ -19,7 +20,7 @@ export function renderExploreText(
 
   return composePage(
     [
-      brandHeader("curl-moi ça", "Explorer", width, colors),
+      brandHeader(SITE_NAME, "Explorer", width, colors),
       numberedSection(
         1,
         "Présentation",
@@ -39,7 +40,6 @@ export function renderExploreText(
         width,
         colors
       ),
-    ],
-    width
+    ]
   );
 }

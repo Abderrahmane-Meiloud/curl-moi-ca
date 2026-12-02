@@ -29,12 +29,6 @@ export interface AlignedListItem {
   body?: string;
 }
 
-export function heading(text: string, width: number = DEFAULT_WIDTH): string[] {
-  const wrapped = wrapParagraph(sanitizeLine(text).toUpperCase(), width);
-  const underlineWidth = Math.min(width, Math.max(0, ...wrapped.map(displayWidth)));
-  return [...wrapped, "=".repeat(underlineWidth)];
-}
-
 export function divider(width: number = DEFAULT_WIDTH, char: string = "-"): string {
   return char.repeat(Math.max(0, width));
 }
@@ -125,16 +119,7 @@ export function alignedList(items: AlignedListItem[], width: number = DEFAULT_WI
   return lines;
 }
 
-export function section(
-  title: string,
-  bodyLines: string[],
-  width: number = DEFAULT_WIDTH
-): string[] {
-  return [...heading(title, width), "", ...bodyLines];
-}
-
-export function composePage(sections: string[][], width: number = DEFAULT_WIDTH): string {
-  void width; // width validation happens within each section-building function
+export function composePage(sections: string[][]): string {
   const nonEmptySections = sections.filter((s) => s.length > 0);
   const lines = nonEmptySections.flatMap((s, index) =>
     index < nonEmptySections.length - 1 ? [...s, ""] : s

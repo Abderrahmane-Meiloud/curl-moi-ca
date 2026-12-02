@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { SITE_NAME } from "@/config/site";
 import { getNavLinks } from "@/modules/content/content.service";
-import { getPlaygroundTerminalText, PLAYGROUND_ROUTES } from "@/modules/content/terminal/playground-routes";
+import { PLAYGROUND_ROUTES } from "@/modules/content/routes";
+import { resolveContentTerminalText } from "@/modules/content/terminal/registry";
 import { getPublicOrigin } from "@/platform/http/origin";
 import { SiteFooter } from "@/shared/ui/SiteFooter";
 import { SiteHeader } from "@/shared/ui/SiteHeader";
@@ -14,17 +16,17 @@ export default async function PlaygroundPage({
   searchParams: Promise<{ route?: string }>;
 }) {
   const sp = await searchParams;
-  const selected = PLAYGROUND_ROUTES.find((r) => r.key === sp.route) ?? PLAYGROUND_ROUTES[0];
+  const selected = PLAYGROUND_ROUTES.find((r) => r.id === sp.route) ?? PLAYGROUND_ROUTES[0];
   const origin = await getPublicOrigin();
-  // colors: false — this pane is an HTML <pre>, which can't interpret ANSI
-  // escape codes, so the preview here is always the plain-text form; curl
-  // against the real route still gets color by default.
-  const terminalText = (await getPlaygroundTerminalText(selected.key, origin, undefined, false)) ?? "";
+  // Same resolver the real curl response uses. colors: false — this pane is an
+  // HTML <pre>, which can't interpret ANSI escape codes; curl still gets color.
+  const terminalText =
+    (await resolveContentTerminalText(selected.path.slice(1), new URLSearchParams(), { origin, colors: false })) ?? "";
   const navLinks = getNavLinks();
 
   return (
     <>
-      <SiteHeader title="curl-moi ça" links={navLinks} />
+      <SiteHeader title={SITE_NAME} links={navLinks} />
 
       <main className="flex-1">
         <div className="mx-auto max-w-6xl px-6 py-16">
@@ -37,13 +39,13 @@ export default async function PlaygroundPage({
           <div className="mt-8 flex flex-wrap gap-2" role="tablist" aria-label="Route à comparer">
             {PLAYGROUND_ROUTES.map((route) => (
               <Link
-                key={route.key}
-                href={`/playground?route=${route.key}`}
+                key={route.id}
+                href={`/playground?route=${route.id}`}
                 role="tab"
-                aria-selected={route.key === selected.key}
+                aria-selected={route.id === selected.id}
                 className={cn(
                   "rounded-md border px-4 py-2 text-sm font-medium",
-                  route.key === selected.key
+                  route.id === selected.id
                     ? "border-accent bg-accent-vivid/10 text-accent"
                     : "border-border text-muted hover:border-accent hover:text-foreground"
                 )}

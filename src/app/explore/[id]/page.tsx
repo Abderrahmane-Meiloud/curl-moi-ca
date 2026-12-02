@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SITE_NAME } from "@/config/site";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { getExploreDetailContent } from "@/modules/content/content.service";
@@ -16,7 +17,7 @@ export default async function ExploreDetailPage({ params }: { params: Promise<{ 
 
   return (
     <>
-      <SiteHeader title="curl-moi ça" links={content.navLinks} />
+      <SiteHeader title={SITE_NAME} links={content.navLinks} />
 
       <main className="mx-auto max-w-3xl flex-1 px-6 py-16">
         <Link

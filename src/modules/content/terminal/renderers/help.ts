@@ -1,4 +1,5 @@
 import type { HelpContent } from "@/modules/content/content.models";
+import { SITE_NAME } from "@/config/site";
 import {
   brandHeader,
   curlExamplesBlock,
@@ -17,7 +18,7 @@ export function renderHelpText(
 ): string {
   return composePage(
     [
-      brandHeader("curl-moi ça", "Aide", width, colors),
+      brandHeader(SITE_NAME, "Aide", width, colors),
       numberedSection(1, "Présentation", introBlock(content.intro, width), width, colors),
       numberedSection(2, "Essayez par vous-même", curlExamplesBlock(content.curlExamples, width, colors), width, colors),
       numberedSection(3, "Remarques", notesList(content.notes, width), width, colors),
@@ -28,7 +29,6 @@ export function renderHelpText(
         width,
         colors
       ),
-    ],
-    width
+    ]
   );
 }

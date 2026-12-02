@@ -198,7 +198,7 @@ page or its helper.
 
 Rather than giving it no terminal response at all (catalog entry `terminal: "notice"`) (which would mean
 curl gets the full interactive page's raw HTML — unreadable), it's
-included with a short, dedicated notice (`renderPlaygroundTerminalNotice()`)
+included with a short, dedicated notice (`renderPlaygroundText()`)
 explaining the page is web-only and listing the real routes it compares.
 This keeps all six routes consistently content-negotiated at the HTTP
 layer, which is simpler to reason about and test than a special-cased

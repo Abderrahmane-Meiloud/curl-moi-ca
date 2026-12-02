@@ -6,7 +6,7 @@ import {
   truncateToWidth,
   wrapParagraph,
 } from "@/platform/terminal/text";
-import { alignedList, divider, heading, keyValueRows, table } from "@/platform/terminal/layout";
+import { alignedList, divider, keyValueRows, table } from "@/platform/terminal/layout";
 
 const WIDTH = 80;
 
@@ -95,6 +95,21 @@ describe("truncateToWidth", () => {
   });
 });
 
+describe("truncateToWidth edge cases", () => {
+  it("returns an empty string for a non-positive width", () => {
+    expect(truncateToWidth("abc", 0)).toBe("");
+    expect(truncateToWidth("abc", -3)).toBe("");
+  });
+
+  it("never exceeds a width of 1 and never splits a wide character or surrogate pair", () => {
+    for (const input of ["abc", "日本語", "😀😀"]) {
+      const result = truncateToWidth(input, 1);
+      expect(displayWidth(result)).toBeLessThanOrEqual(1);
+      expect(result).toBe("…");
+    }
+  });
+});
+
 describe("wrapParagraph", () => {
   it("wraps text to the given width", () => {
     const lines = wrapParagraph("word ".repeat(40).trim(), 20);
@@ -117,13 +132,7 @@ describe("wrapParagraph", () => {
   });
 });
 
-describe("heading / divider", () => {
-  it("produces lines within width and an underline no wider than the text", () => {
-    const lines = heading("A reasonably short title", WIDTH);
-    expectAllLinesWithinWidth(lines);
-    expect(lines[lines.length - 1]).toMatch(/^=+$/);
-  });
-
+describe("divider", () => {
   it("divider never exceeds the requested width", () => {
     expect(divider(WIDTH).length).toBe(WIDTH);
     expect(displayWidth(divider(WIDTH))).toBe(WIDTH);

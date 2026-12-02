@@ -1,4 +1,5 @@
 import type { ResourceItem, NavLink, RouteInfo } from "./content.models";
+import { SITE_NAME } from "@/config/site";
 import { CONTENT_ROUTES } from "./routes";
 
 /**
@@ -13,7 +14,7 @@ import { CONTENT_ROUTES } from "./routes";
  * hardcoded — so they stay accurate as routes/resources change.
  */
 
-export const SITE_TITLE = "curl-moi ça";
+export const SITE_TITLE = SITE_NAME;
 
 export const SITE_TAGLINE = "Une application. Deux représentations. Une seule source de vérité.";
 

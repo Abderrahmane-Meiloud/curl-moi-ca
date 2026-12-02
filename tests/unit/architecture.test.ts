@@ -8,6 +8,7 @@ import {
   listAppPageRoutes,
   findCycles,
 } from "../../scripts/check-architecture.mjs";
+import { getExploreContent } from "@/modules/content/content.service";
 import { CONTENT_ROUTES } from "@/modules/content/routes";
 import { resolveContentTerminalText } from "@/modules/content/terminal/registry";
 
@@ -63,8 +64,10 @@ describe("architecture: route catalog (real modules)", () => {
 
   it("dispatches every catalog route to a renderer (the dynamic family with a real id)", async () => {
     const options = { origin: "http://localhost:3000", colors: false };
+    // Data-independent: use whatever the repository currently serves, so replacing the dataset does not break this test.
+    const [{ id: anyResourceId }] = (await getExploreContent()).resources;
     for (const route of CONTENT_ROUTES) {
-      const key = route.path.replace("[id]", "negotiation").replace(/^\//, "");
+      const key = route.path.replace("[id]", anyResourceId).replace(/^\//, "");
       await expect(resolveContentTerminalText(key, new URLSearchParams(), options)).resolves.not.toBeNull();
     }
   });

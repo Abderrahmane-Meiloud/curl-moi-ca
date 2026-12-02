@@ -59,7 +59,7 @@ export function padDisplayEnd(input: string, width: number): string {
  */
 export function truncateToWidth(input: string, width: number): string {
   if (displayWidth(input) <= width) return input;
-  if (width <= 1) return input.slice(0, width);
+  if (width <= 0) return "";
 
   let result = "";
   for (const char of input) {

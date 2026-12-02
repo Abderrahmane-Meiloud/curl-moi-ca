@@ -1,4 +1,5 @@
 import type { HomeContent } from "@/modules/content/content.models";
+import { SITE_NAME } from "@/config/site";
 import {
   brandHeader,
   introBlock,
@@ -17,7 +18,7 @@ export function renderHomeText(
 ): string {
   return composePage(
     [
-      brandHeader("curl-moi ça", "Accueil", width, colors),
+      brandHeader(SITE_NAME, "Accueil", width, colors),
       numberedSection(
         1,
         "Présentation",
@@ -34,7 +35,6 @@ export function renderHomeText(
         width,
         colors
       ),
-    ],
-    width
+    ]
   );
 }

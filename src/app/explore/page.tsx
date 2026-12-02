@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SITE_NAME } from "@/config/site";
 import { getExploreContent } from "@/modules/content/content.service";
 import { SiteFooter } from "@/shared/ui/SiteFooter";
 import { SiteHeader } from "@/shared/ui/SiteHeader";
@@ -24,7 +25,7 @@ export default async function ExplorePage({
 
   return (
     <>
-      <SiteHeader title="curl-moi ça" links={content.navLinks} />
+      <SiteHeader title={SITE_NAME} links={content.navLinks} />
 
       <main className="flex-1">
         <div className="mx-auto max-w-5xl px-6 py-16">
