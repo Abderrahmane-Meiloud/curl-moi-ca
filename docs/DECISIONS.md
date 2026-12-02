@@ -245,11 +245,42 @@ entirely, not just shortened, consistent with the CSS reduced-motion rule
 — and every effect is reverted/killed in its `useEffect` cleanup
 (`SplitText.revert()`, `tween.kill()`, `ScrollTrigger` instances killed,
 event listeners removed) so remounts (e.g. Fast Refresh) never leak
-duplicate tweens or triggers. The magnetic hover additionally checks for a
-fine pointer (`hover: hover` and `pointer: fine`) so it never activates on
-touch devices, where it has no meaning. Content itself is never gated on
-JS: every animated element is already present and correct in the
-server-rendered HTML; GSAP only restyles the entrance, never the content.
+duplicate tweens or triggers. Every continuous-pointer-tracking component
+(below) additionally checks for a fine pointer (`hover: hover` and
+`pointer: fine`) so it never activates on touch devices, where it has no
+meaning. Content itself is never gated on JS: every animated element is
+already present and correct in the server-rendered HTML; GSAP only
+restyles the entrance/interaction, never the content.
+
+### Continuous pointer interactions (`quickTo`, not a tween per event)
+
+A second layer of hero components tracks the mouse *continuously*, not
+just on entrance: `HeroSpotlight.tsx` (a radial-gradient highlight that
+tracks the cursor across the hero — this is both "the spotlight" and "the
+interactive gradient," the same motion, not two separate systems),
+`HeroLogo.tsx`'s parallax layer (a few px of logo shift toward the cursor,
+tracked across the whole hero, layered via a second wrapper element so it
+never fights the logo's own entrance/float tween on the same transform
+property), and `TiltCard.tsx` (a subtle 3D tilt on resource cards,
+following the cursor within each card's own bounds). All three — plus
+`MagneticButton.tsx`'s hover pull — use `gsap.quickTo`, not a fresh
+`gsap.to()` per `mousemove` event: `quickTo` builds one reusable, highly
+optimized setter per axis/property up front, which is the GSAP-documented
+way to drive a tween from a high-frequency event without rebuilding tween
+machinery 60+ times a second.
+
+Two `quickTo` naming gotchas hit during development, both now avoided
+throughout (`TiltCard.tsx` has the full explanation in its own doc
+comment): use GSAP's canonical `rotationX`/`rotationY`, not the CSS-alias
+spelling `rotateX`/`rotateY` (the alias resolves too late for `quickTo`'s
+fast-update property cache); and tween `scaleX`/`scaleY` separately, never
+the `scale` shorthand (it's a compound alias for both, and `quickTo`'s
+fast path can't target it directly — this is the literal advice in GSAP's
+own console warning for the mistake: "not eligible for reset. Try
+splitting into individual properties"). Verified clean by driving every
+interaction with a headless browser and asserting zero console
+warnings/errors (`tests/e2e/animations.spec.ts`, "no console errors or
+warnings across a full hover/mousemove journey").
 
 ## Known framework quirks encountered (for anyone debugging this later)
 

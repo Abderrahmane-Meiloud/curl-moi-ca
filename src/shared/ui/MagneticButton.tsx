@@ -11,12 +11,16 @@ type MagneticButtonProps = {
 };
 
 /**
- * Wraps a single interactive child (the hero CTA) and, on devices with a
- * real mouse (`hover: hover` + `pointer: fine` — never touch), nudges it
- * toward the pointer while hovered ("magnetic" hover) and eases back to
- * rest on leave. No-op under `prefers-reduced-motion` or on touch devices:
- * the child keeps its normal CSS hover/focus styles either way, this only
- * adds the extra translate.
+ * Wraps a single interactive child (a hero/CTA button) and, on devices
+ * with a real mouse (`hover: hover` + `pointer: fine` — never touch),
+ * nudges it toward the pointer while hovered ("magnetic" hover) and eases
+ * back to rest on leave. No-op under `prefers-reduced-motion` or on touch
+ * devices: the child keeps its normal CSS hover/focus styles either way,
+ * this only adds the extra translate.
+ *
+ * Uses `gsap.quickTo` (not a fresh `gsap.to` per `mousemove` event): it
+ * builds one reusable, optimized setter per axis up front, which is the
+ * performant way to drive a tween from a high-frequency event.
  */
 export function MagneticButton({ children, className, strength = 0.35 }: MagneticButtonProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -27,23 +31,29 @@ export function MagneticButton({ children, className, strength = 0.35 }: Magneti
 
     let cancelled = false;
     let gsapRef: typeof import("gsap").gsap | undefined;
+    let setX: ((value: number) => void) | undefined;
+    let setY: ((value: number) => void) | undefined;
 
     function handleMove(event: MouseEvent) {
-      if (!gsapRef || !el) return;
+      if (!el || !setX || !setY) return;
       const rect = el.getBoundingClientRect();
       const relX = event.clientX - (rect.left + rect.width / 2);
       const relY = event.clientY - (rect.top + rect.height / 2);
-      gsapRef.to(el, { x: relX * strength, y: relY * strength, duration: 0.3, ease: "power2.out" });
+      setX(relX * strength);
+      setY(relY * strength);
     }
 
     function handleLeave() {
-      if (!gsapRef || !el) return;
-      gsapRef.to(el, { x: 0, y: 0, duration: 0.4, ease: "power3.out" });
+      setX?.(0);
+      setY?.(0);
     }
 
     loadGsap().then(({ gsap }) => {
       if (cancelled || !el) return;
       gsapRef = gsap;
+      gsap.set(el, { x: 0, y: 0 }); // primes the transform cache before the first quickTo call
+      setX = gsap.quickTo(el, "x", { duration: 0.3, ease: "power2" });
+      setY = gsap.quickTo(el, "y", { duration: 0.3, ease: "power2" });
       el.addEventListener("mousemove", handleMove);
       el.addEventListener("mouseleave", handleLeave);
       // Lets tests (a real pointer has no equivalent "ready" event) wait

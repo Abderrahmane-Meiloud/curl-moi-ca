@@ -42,9 +42,10 @@ the organizer and are out of this repository's control.
   **TypeScript** (strict mode)
 - **Tailwind CSS v4** with CSS-variable design tokens
 - **GSAP** (+ ScrollTrigger, SplitText) for the home page's hero animation
-  system — headline reveal, staggered entrances, a floating logo, a
-  magnetic CTA, animated stat counters, and scroll-triggered card reveals
-  (all reduced-motion aware; see `docs/DECISIONS.md` §19)
+  system — headline reveal, staggered entrances, a floating + mouse-parallax
+  logo, a magnetic CTA, a pointer-following spotlight, animated stat
+  counters, and scroll-triggered + 3D-tilt card reveals (all touch-safe and
+  reduced-motion aware; see `docs/DECISIONS.md` §19)
 - **zod** for fixture/content schema validation
 - **Vitest** (unit), **Playwright** (end-to-end), a custom HTTP
   integration script driving the real Windows `curl.exe`
@@ -174,8 +175,8 @@ src/
                                      Section, SiteHeader (incl. mobile menu), SiteFooter,
                                      and the GSAP hero-animation components
                                      (HeroHeadline, HeroReveal, HeroLogo,
-                                     MagneticButton, StatCounter, ScrollReveal,
-                                     gsap-client.ts)
+                                     HeroSpotlight, MagneticButton, StatCounter,
+                                     ScrollReveal, TiltCard, gsap-client.ts)
   proxy.ts                          Next.js Proxy — thin, calls platform/http
 tests/unit/                         Vitest unit tests, mirrors src/ layout, + architecture.test.ts
 tests/integration/                  Real-server HTTP verification script (all 6 routes)

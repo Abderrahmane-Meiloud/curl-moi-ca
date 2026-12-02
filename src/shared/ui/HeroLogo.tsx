@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { loadGsap, prefersReducedMotion } from "@/shared/ui/gsap-client";
+import { loadGsap, hasFinePointer, prefersReducedMotion } from "@/shared/ui/gsap-client";
 
 type HeroLogoProps = {
   children: ReactNode;
@@ -9,17 +9,23 @@ type HeroLogoProps = {
 };
 
 /**
- * Wraps the hero's brand logo: fades/scales it in on mount, then settles
- * into a slow, subtle, continuous vertical float (a few px, several
- * seconds per cycle — decorative only, never blocks or shifts layout
- * since it's a `transform`, not top/height). Skipped entirely under
- * `prefers-reduced-motion`, leaving the logo static.
+ * Two nested layers around the hero's brand logo, so the two motions
+ * never fight over the same transform:
+ *  - outer (`parallaxRef`): mouse-driven parallax — shifts a few px toward
+ *    the cursor, tracked across the whole hero section (not just while
+ *    hovering the logo itself), via GSAP `quickTo` on `x`/`y`. Disabled on
+ *    touch devices and under `prefers-reduced-motion`.
+ *  - inner (`floatRef`): fades/scales in on mount, then settles into a
+ *    slow continuous vertical float. Disabled under
+ *    `prefers-reduced-motion` only (this part has nothing to do with
+ *    pointer input, so it still runs on touch devices).
  */
 export function HeroLogo({ children, className }: HeroLogoProps) {
-  const ref = useRef<HTMLDivElement>(null);
+  const parallaxRef = useRef<HTMLDivElement>(null);
+  const floatRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const el = ref.current;
+    const el = floatRef.current;
     if (!el || prefersReducedMotion()) return;
 
     let cancelled = false;
@@ -27,9 +33,9 @@ export function HeroLogo({ children, className }: HeroLogoProps) {
     let float: gsap.core.Tween | undefined;
 
     loadGsap().then(({ gsap }) => {
-      if (cancelled || !ref.current) return;
+      if (cancelled || !floatRef.current) return;
       entrance = gsap.fromTo(
-        ref.current,
+        floatRef.current,
         { opacity: 0, scale: 0.85 },
         {
           opacity: 1,
@@ -38,8 +44,8 @@ export function HeroLogo({ children, className }: HeroLogoProps) {
           ease: "power2.out",
           delay: 0.3,
           onComplete: () => {
-            if (cancelled || !ref.current) return;
-            float = gsap.to(ref.current, {
+            if (cancelled || !floatRef.current) return;
+            float = gsap.to(floatRef.current, {
               y: -10,
               duration: 2.6,
               ease: "sine.inOut",
@@ -58,9 +64,50 @@ export function HeroLogo({ children, className }: HeroLogoProps) {
     };
   }, []);
 
+  useEffect(() => {
+    const el = parallaxRef.current;
+    const hero = el?.closest(".hero-gradient");
+    if (!el || !hero || prefersReducedMotion() || !hasFinePointer()) return;
+
+    let cancelled = false;
+    let setX: ((value: number) => void) | undefined;
+    let setY: ((value: number) => void) | undefined;
+    const strength = 14;
+
+    function handleMove(event: Event) {
+      if (!hero || !setX || !setY) return;
+      const { clientX, clientY } = event as MouseEvent;
+      const rect = hero.getBoundingClientRect();
+      const nx = (clientX - rect.left) / rect.width - 0.5;
+      const ny = (clientY - rect.top) / rect.height - 0.5;
+      setX(nx * strength * 2);
+      setY(ny * strength * 2);
+    }
+
+    function handleLeave() {
+      setX?.(0);
+      setY?.(0);
+    }
+
+    loadGsap().then(({ gsap }) => {
+      if (cancelled || !el) return;
+      gsap.set(el, { x: 0, y: 0 }); // primes the transform cache before the first quickTo call
+      setX = gsap.quickTo(el, "x", { duration: 0.6, ease: "power3" });
+      setY = gsap.quickTo(el, "y", { duration: 0.6, ease: "power3" });
+      hero.addEventListener("mousemove", handleMove);
+      hero.addEventListener("mouseleave", handleLeave);
+    });
+
+    return () => {
+      cancelled = true;
+      hero.removeEventListener("mousemove", handleMove);
+      hero.removeEventListener("mouseleave", handleLeave);
+    };
+  }, []);
+
   return (
-    <div ref={ref} className={className}>
-      {children}
+    <div ref={parallaxRef} className={className}>
+      <div ref={floatRef}>{children}</div>
     </div>
   );
 }

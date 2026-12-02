@@ -111,6 +111,20 @@ body {
   }
 }
 
+/* Mouse-reactive radial highlight (see HeroSpotlight.tsx). `--mx`/`--my`
+   default to centered so it degrades to a static, harmless glow when JS
+   never sets them (reduced motion, touch devices, before first mousemove). */
+.hero-spotlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    560px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 140, 74, 0.35),
+    transparent 60%
+  );
+}
+
 /* Orange gradient primary buttons. */
 .btn-gradient {
   background: linear-gradient(90deg, var(--color-accent-vivid), #ff8c4a);

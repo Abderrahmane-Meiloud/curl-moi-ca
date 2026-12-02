@@ -143,9 +143,10 @@ content, just no JS-driven motion:
 | Hero paragraph + CTA (`HeroReveal.tsx`) | Fade/rise in, staggered, after the headline | Visible immediately |
 | Stat row (`HeroReveal.tsx`) | Fade/rise in, staggered | Visible immediately |
 | Stat values (`StatCounter.tsx`) | Count up from 0 to the real value when scrolled into view | Real value shown immediately, no count |
-| Brand logo (`HeroLogo.tsx`) | Fades/scales in, then floats gently forever | Static, no entrance, no float |
+| Brand logo (`HeroLogo.tsx`) | Fades/scales in, floats gently forever, and shifts a few px toward the cursor across the hero (parallax, fine-pointer only) | Static: no entrance, no float, no parallax |
 | Hero CTA (`MagneticButton.tsx`) | Nudges toward the pointer on hover (fine-pointer devices only) | No pointer-tracking translate; normal CSS hover/focus styles still apply |
-| Resource cards (`ScrollReveal.tsx`) | Fade/rise in, staggered, as the grid scrolls into view | Visible immediately, no scroll dependency |
+| Hero spotlight (`HeroSpotlight.tsx`) | A warm radial highlight tracks the cursor across the hero (fine-pointer only) | Stays at its CSS-default centered position, static |
+| Resource cards (`ScrollReveal.tsx`, `TiltCard.tsx`) | Fade/rise in, staggered, as the grid scrolls into view; each card also tilts subtly in 3D toward the cursor within its own bounds (fine-pointer only) | Visible immediately, no scroll dependency; no tilt |
 | Hero background | Slow `background-position` drift (plain CSS `@keyframes`) | Collapsed to a single frame by the global CSS rule above |
 
 In every case the real content is already correct in the server-rendered
