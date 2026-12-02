@@ -1,19 +1,11 @@
 import { describe, expect, it } from "vitest";
 import stripAnsi from "strip-ansi";
-import { CONTENT_TERMINAL_KEYS, resolveContentTerminalText } from "@/modules/content/terminal/registry";
+import { resolveContentTerminalText } from "@/modules/content/terminal/registry";
 
 const NO_PARAMS = new URLSearchParams();
 const ORIGIN = "http://localhost:3000";
 const COLORS_ON = { origin: ORIGIN, colors: true };
 const COLORS_OFF = { origin: ORIGIN, colors: false };
-
-describe("CONTENT_TERMINAL_KEYS", () => {
-  it("lists exactly the keys matching the platform's allowlisted terminal paths", () => {
-    expect([...CONTENT_TERMINAL_KEYS].sort()).toEqual(
-      ["", "dashboard", "explore", "explore/:id", "help", "playground"].sort()
-    );
-  });
-});
 
 describe("resolveContentTerminalText", () => {
   it('dispatches "" to the home renderer', async () => {
@@ -25,7 +17,7 @@ describe("resolveContentTerminalText", () => {
   it('dispatches "help" to the help renderer', async () => {
     const text = await resolveContentTerminalText("help", NO_PARAMS, COLORS_ON);
     expect(stripAnsi(text!)).toContain("CURL-MOI ÇA / AIDE");
-    expect(stripAnsi(text!)).toContain("curl.exe");
+    expect(stripAnsi(text!)).toContain("curl -sS --max-time 10");
   });
 
   it('dispatches "dashboard" to the dashboard renderer', async () => {
@@ -61,6 +53,21 @@ describe("resolveContentTerminalText", () => {
     expect(stripAnsi(text!)).toContain("BAC À SABLE");
     expect(stripAnsi(text!)).toContain("/dashboard");
   });
+
+  it("D4: never echoes unsafe control characters from the search query into the output", async () => {
+    const cp = (...codePoints: number[]) => String.fromCodePoint(...codePoints);
+    const payload = `a${cp(0x202e)}b${cp(0x90, 0x9d)}${cp(0x1b)}[2J${cp(0x1b)}]0;pwn${cp(0x07)}x`;
+    const unsafe = new RegExp(`[\u0080-\u009F\u202A-\u202E\u2066-\u2069]`);
+    for (const options of [COLORS_ON, COLORS_OFF]) {
+      const text = await resolveContentTerminalText("explore", new URLSearchParams({ q: payload }), options);
+      const visible = stripAnsi(text!);
+      expect(visible).toContain('recherche="abx"');
+      expect(visible).not.toMatch(unsafe);
+      expect(visible).not.toContain("pwn");
+      for (const line of visible.split("\n")) expect(line.length).toBeLessThanOrEqual(80);
+    }
+  });
+
 
   it("returns null for any unrecognized key", async () => {
     expect(await resolveContentTerminalText("does-not-exist", NO_PARAMS, COLORS_ON)).toBeNull();

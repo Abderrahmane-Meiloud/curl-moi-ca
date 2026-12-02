@@ -3,7 +3,8 @@
  * HTTP integration verification for curl-moi ça.
  *
  * Starts a real `next start` (production) server, drives it with the real
- * Windows curl.exe, and checks: status codes, Content-Type, Vary/
+ * system curl binary (`curl`, or `curl.exe` on Windows; override with the
+ * CURL_BIN env var), and checks: status codes, Content-Type, Vary/
  * Cache-Control, HEAD behavior, query preservation, unknown-route 404
  * handling, the 80-column terminal limit, shared-data parity between
  * representations, and a browser->curl->browser sequence on the SAME URL
@@ -39,7 +40,11 @@ function killServerTree(child) {
       // Process may have already exited; nothing further to do.
     }
   } else {
-    child.kill();
+    try {
+      process.kill(-child.pid, "SIGTERM"); // negative pid = the whole process group
+    } catch {
+      child.kill();
+    }
   }
 }
 
@@ -54,7 +59,7 @@ function tryListen(port) {
     const server = net.createServer();
     server.unref();
     server.on("error", reject);
-    server.listen(port, "127.0.0.1", () => {
+    server.listen(port, () => {
       const { port: boundPort } = server.address();
       server.close(() => resolve(boundPort));
     });
@@ -70,10 +75,15 @@ async function findFreePort(preferred) {
   }
 }
 
+/** `curl` everywhere except Windows, where PowerShell 5.1 aliases `curl` and `curl.exe` is the real binary. */
+const CURL_BIN = process.env.CURL_BIN || (process.platform === "win32" ? "curl.exe" : "curl");
+
 function startServer(port) {
   const child = spawn("npm", ["run", "start", "--", "-p", String(port)], {
     shell: true,
     stdio: ["ignore", "pipe", "pipe"],
+    // POSIX: own process group, so the whole sh -> npm -> node tree can be signalled.
+    detached: process.platform !== "win32",
   });
   return child;
 }
@@ -110,7 +120,7 @@ function waitForServerReady(child, timeoutMs = 60_000) {
   });
 }
 
-/** Runs real curl.exe, writing headers/body to temp files to avoid stream interleaving. */
+/** Runs the real curl binary, writing headers/body to temp files to avoid stream interleaving. */
 async function curl(tmpDir, label, args) {
   const headerFile = path.join(tmpDir, `${label}.headers.txt`);
   const bodyFile = path.join(tmpDir, `${label}.body.txt`);
@@ -124,7 +134,7 @@ async function curl(tmpDir, label, args) {
     "%{http_code} %{time_total}",
     ...args,
   ];
-  const { stdout } = await execFileAsync("curl.exe", fullArgs, { encoding: "utf8" });
+  const { stdout } = await execFileAsync(CURL_BIN, fullArgs, { encoding: "utf8" });
   const [httpCode, timeTotal] = stdout.trim().split(/\s+/);
   const headerText = await fs.readFile(headerFile, "utf8").catch(() => "");
   const bodyText = await fs.readFile(bodyFile, "utf8").catch(() => "");
@@ -284,8 +294,8 @@ async function main() {
       `max line width=${helpWidth}`
     );
     record(
-      "curl GET /help body contains a copyable curl command",
-      curlHelp.body.includes("curl.exe"),
+      "curl GET /help body contains a copyable curl command (portable `curl`, not curl.exe)",
+      /\$ curl -sS/.test(curlHelp.body) && !/\$ curl\.exe/.test(curlHelp.body),
       undefined
     );
 
@@ -363,9 +373,29 @@ async function main() {
       `${baseUrl}/does-not-exist`,
     ]);
     record(
-      "curl GET /does-not-exist returns a real 404 (not a disguised success page)",
-      curlUnknown.status === 404,
+      "D1: curl GET /does-not-exist returns a genuine 404 as text/plain UTF-8 (never HTML)",
+      curlUnknown.status === 404 &&
+        (curlUnknown.headers["content-type"] ?? "").toLowerCase() === "text/plain; charset=utf-8" &&
+        curlUnknown.body.startsWith("404 Not Found") &&
+        !/<[a-zA-Z!/][^>]*>/.test(curlUnknown.body),
       `status=${curlUnknown.status}, content-type=${curlUnknown.headers["content-type"]}`
+    );
+    const curlUnknownNested = await curl(tmpDir, "curl-unknown-nested", [
+      "--max-time",
+      "10",
+      `${baseUrl}/help/extra/path`,
+    ]);
+    record(
+      "D1: curl GET /help/extra/path (nested unknown) is also a text/plain 404",
+      curlUnknownNested.status === 404 &&
+        (curlUnknownNested.headers["content-type"] ?? "").includes("text/plain"),
+      `status=${curlUnknownNested.status}, content-type=${curlUnknownNested.headers["content-type"]}`
+    );
+    const headUnknown = await curl(tmpDir, "curl-unknown-head", ["--max-time", "10", "-I", `${baseUrl}/does-not-exist`]);
+    record(
+      "D1: curl HEAD /does-not-exist is a text/plain 404 (headers only)",
+      headUnknown.status === 404 && (headUnknown.headers["content-type"] ?? "").includes("text/plain") && !headUnknown.body.includes("This route does not exist"), // with -I, curl writes only the header block to -o
+      `status=${headUnknown.status}`
     );
     const browserUnknown = await curl(tmpDir, "browser-unknown", [
       "--max-time",
@@ -377,9 +407,9 @@ async function main() {
       `${baseUrl}/does-not-exist`,
     ]);
     record(
-      "Browser GET /does-not-exist returns 404 (HTML)",
-      browserUnknown.status === 404,
-      `status=${browserUnknown.status}`
+      "D1: Browser GET /does-not-exist still returns the normal HTML 404 page",
+      browserUnknown.status === 404 && (browserUnknown.headers["content-type"] ?? "").includes("text/html"),
+      `status=${browserUnknown.status}, content-type=${browserUnknown.headers["content-type"]}`
     );
 
     // 8. Cache-contamination check: browser -> curl -> browser on the SAME URL
@@ -525,6 +555,52 @@ async function main() {
       "curl GET /favicon.ico: default favicon removed (404), and never rewritten to text/plain",
       curlAsset.status === 404 && !(curlAsset.headers["content-type"] ?? "").includes("text/plain"),
       `status=${curlAsset.status}, content-type=${curlAsset.headers["content-type"]}`
+    );
+
+    // 15. D3: colored by default, plain with ?color=never.
+    const esc = String.fromCharCode(27);
+    const colorDefault = await curl(tmpDir, "color-default", ["--max-time", "10", `${baseUrl}/dashboard`]);
+    const colorNever = await curl(tmpDir, "color-never", ["--max-time", "10", `${baseUrl}/dashboard?color=never`]);
+    record(
+      "D3: terminal output is colored (ANSI) by default and plain with ?color=never",
+      colorDefault.body.includes(esc + "[") && !colorNever.body.includes(esc) && maxLineWidth(colorNever.body) <= 80,
+      `default has ANSI=${colorDefault.body.includes(esc + "[")}, never has ESC=${colorNever.body.includes(esc)}`
+    );
+
+    // 16. D4: unsafe characters from the query never reach the terminal, accents survive.
+    const unsafeQuery = encodeURIComponent(
+      "a" + String.fromCodePoint(0x202e) + "b" + String.fromCodePoint(0x90, 0x9d) + esc + "[2J" + esc + "]0;pwn" + String.fromCharCode(7) + "x"
+    );
+    const sanitized = await curl(tmpDir, "sanitize", ["--max-time", "10", `${baseUrl}/explore?color=never&q=${unsafeQuery}`]);
+    const hasUnsafe = [...sanitized.body].some((c) => {
+      const cp = c.codePointAt(0);
+      return (cp >= 0x80 && cp <= 0x9f) || (cp >= 0x202a && cp <= 0x202e) || (cp >= 0x2066 && cp <= 0x2069) || cp === 27 || cp === 7;
+    });
+    record(
+      "D4: bidi/C1/ANSI payload in ?q= is stripped from the response and width stays <= 80",
+      sanitized.status === 200 && !hasUnsafe && sanitized.body.includes('recherche="abx"') && maxLineWidth(sanitized.body) <= 80,
+      `status=${sanitized.status}, unsafe=${hasUnsafe}, width=${maxLineWidth(sanitized.body)}`
+    );
+    const accents = await curl(tmpDir, "accents", ["--max-time", "10", `${baseUrl}/explore?color=never&q=${encodeURIComponent("é")}`]);
+    record("D4: French accents survive sanitizing (UTF-8 intact)", accents.body.includes('recherche="é"'), undefined);
+
+    // 17. D5: forged forwarded headers never produce an unsafe origin in the web page's copy command.
+    const forged = await curl(tmpDir, "forged-proto", [
+      "--max-time", "10", "-A", BROWSER_UA, "-H", `Accept: ${BROWSER_ACCEPT}`,
+      "-H", "X-Forwarded-Proto: javascript", `${baseUrl}/help`,
+    ]);
+    record(
+      "D5: forged X-Forwarded-Proto does not reach the page (no javascript:// URL)",
+      forged.status === 200 && !forged.body.includes("javascript:") && forged.body.includes("curl -sS"),
+      `status=${forged.status}`
+    );
+
+    // 18. D2: the home page's copyable command is plain curl.
+    const homeHtml = await curl(tmpDir, "home-html", ["--max-time", "10", "-A", BROWSER_UA, "-H", `Accept: ${BROWSER_ACCEPT}`, `${baseUrl}/`]);
+    record(
+      "D2: web home page shows a plain `curl` command, not curl.exe",
+      /curl -sS --max-time 10 http/.test(homeHtml.body) && !homeHtml.body.includes("curl.exe -sS"),
+      undefined
     );
 
     console.log("\n--- Sample headers: curl GET / ---\n" + curlHome.rawHeaders);

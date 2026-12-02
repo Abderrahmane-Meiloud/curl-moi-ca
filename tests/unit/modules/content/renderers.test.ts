@@ -69,7 +69,7 @@ describe("renderHomeText", () => {
 
   it("includes the real public origin in navigation commands, not a hardcoded one", async () => {
     const text = renderHomeText(await getHomeContent(), "https://deployed.example.com");
-    expect(text).toContain("curl.exe --max-time 10 https://deployed.example.com/dashboard");
+    expect(text).toContain("curl --max-time 10 https://deployed.example.com/dashboard");
   });
 });
 

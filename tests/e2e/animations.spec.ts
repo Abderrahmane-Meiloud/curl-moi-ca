@@ -125,6 +125,10 @@ test.describe("Home hero pointer interactions", () => {
     const hero = page.locator("section.hero-gradient");
     const box = await hero.boundingBox();
     if (!box) throw new Error("hero section not found");
+    // The pointer listeners attach only after GSAP finishes loading asynchronously;
+    // moving the mouse earlier is silently ignored. Wait for the explicit ready signal
+    // (rather than sleeping) so the interaction below is deterministic.
+    await expect(hero).toHaveAttribute("data-pointer-ready", "true");
 
     const readVars = () =>
       hero.evaluate((el) => {

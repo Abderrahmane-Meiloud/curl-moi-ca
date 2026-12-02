@@ -12,11 +12,12 @@
  *      content domain must not depend on infrastructure/presentation/React/
  *      Next, the reusable terminal/HTTP platform must not depend on any
  *      feature module, shared UI must not depend on feature internals.
- *   3. Route registry / Proxy matcher consistency — every path in
- *      `platform/http/terminal-routes.ts`'s TERMINAL_PATHS must appear in
- *      `proxy.ts`'s (necessarily literal) `config.matcher`, and must have a
- *      corresponding key in the content module's terminal dispatch
- *      registry.
+ *   3. Route catalog / filesystem consistency (`checkRouteCatalogConsistency`)
+ *      — every route in `modules/content/routes.ts` must have a matching
+ *      `src/app/**`/page.tsx`, and every page must be in the catalog. (That
+ *      every catalog route has a terminal renderer is enforced by the
+ *      compiler: `registry.ts` types its renderers as
+ *      `Record<ContentRouteId, …>`.)
  *
  * Known limitation: this only analyzes STATIC `import`/`export ... from`
  * declarations. It does not follow dynamic `import()` calls or `require()`
@@ -151,6 +152,7 @@ export function layerOf(file) {
   if (file.startsWith("platform/terminal/")) return "platform-terminal";
   if (file.startsWith("platform/http/")) return "platform-http";
   if (file.startsWith("shared/ui/")) return "shared-ui";
+  if (file === "modules/content/routes.ts") return "content-routes";
   if (file === "modules/content/content.models.ts") return "content-domain";
   if (file === "modules/content/content.repository.ts") return "content-domain";
   if (file === "modules/content/content.repository.in-memory.ts") return "content-infrastructure";
@@ -181,6 +183,10 @@ function ruleViolation(fromFile, fromLayer, dep, depLayer, rawSpecifiers) {
     if (rawSpecifiers.some((s) => EXTERNAL_FRAMEWORK_SPECIFIERS.some((re) => re.test(s)))) {
       return "domain must not depend on React or Next";
     }
+  }
+
+  if (fromLayer === "content-routes" && dep) {
+    return "the route catalog must stay dependency-free (it is imported by proxy.ts, the service and the registry)";
   }
 
   if (fromLayer === "content-application" && depLayer === "content-infrastructure") {
@@ -233,32 +239,39 @@ export function checkLayerRules(graph) {
 }
 
 /**
- * Route registry / Proxy matcher consistency (Gate C point 4 / Gate D).
- * Pure function over plain arrays so it's trivially unit-testable with a
- * negative fixture, independent of the real file system.
+ * Route catalog / filesystem consistency. Pure function over plain arrays so
+ * it is trivially unit-testable with negative fixtures.
+ *
+ * @param catalogPaths Next-style patterns from the catalog, e.g. "/", "/explore/[id]".
+ * @param pagePaths    Routes derived from `src/app/**`/page.tsx` in the same syntax.
  */
-export function checkRouteRegistryConsistency({ terminalPaths, matcherPaths, registryKeys }) {
+export function checkRouteCatalogConsistency({ catalogPaths, pagePaths }) {
   const violations = [];
-
-  const matcherSet = new Set(matcherPaths);
-  for (const p of terminalPaths) {
-    if (!matcherSet.has(p)) {
-      violations.push({ path: p, reason: "present in TERMINAL_PATHS but missing from proxy.ts's config.matcher" });
-    }
+  const pageSet = new Set(pagePaths);
+  const catalogSet = new Set(catalogPaths);
+  for (const p of catalogPaths) {
+    if (!pageSet.has(p)) violations.push({ path: p, reason: "in the route catalog but has no src/app page.tsx" });
   }
-  for (const p of matcherPaths) {
-    if (!terminalPaths.includes(p)) {
-      violations.push({ path: p, reason: "present in proxy.ts's config.matcher but missing from TERMINAL_PATHS" });
-    }
+  for (const p of pagePaths) {
+    if (!catalogSet.has(p)) violations.push({ path: p, reason: "has a src/app page.tsx but is missing from the route catalog" });
   }
-
-  const registrySet = new Set(registryKeys);
-  for (const p of terminalPaths) {
-    const key = p === "/" ? "" : p.slice(1);
-    if (!registrySet.has(key)) {
-      violations.push({ path: p, reason: `has no corresponding content terminal registry key ("${key}")` });
-    }
-  }
-
   return violations;
+}
+
+/** Lists public page routes under `src/app` (excluding the internal terminal-response handler). */
+export function listAppPageRoutes(srcRoot) {
+  const appRoot = path.join(srcRoot, "app");
+  const routes = [];
+  function walk(dir) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/^page\.tsx?$/.test(entry.name)) {
+        const rel = toPosix(path.relative(appRoot, dir));
+        routes.push(rel === "" ? "/" : `/${rel}`);
+      }
+    }
+  }
+  walk(appRoot);
+  return routes;
 }

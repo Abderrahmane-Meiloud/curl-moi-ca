@@ -10,6 +10,8 @@ import { alignedList, divider, heading, keyValueRows, table } from "@/platform/t
 
 const WIDTH = 80;
 
+const cp = (...codePoints: number[]) => String.fromCodePoint(...codePoints);
+
 function expectAllLinesWithinWidth(lines: string[], width: number = WIDTH) {
   for (const line of lines) {
     expect(displayWidth(line)).toBeLessThanOrEqual(width);
@@ -31,6 +33,41 @@ describe("sanitizeLine", () => {
 
   it("handles empty input", () => {
     expect(sanitizeLine("")).toBe("");
+  });
+
+  // Payloads confirmed during the engineering audit (D4). Built from code points
+  // so the invisible characters are visible in this source file.
+  it("D4: removes bidi override/embedding/isolate controls (U+202E Trojan-Source style)", () => {
+    expect(sanitizeLine(`a${cp(0x202e)}b`)).toBe("ab");
+    expect(sanitizeLine(`x${cp(0x202a, 0x202b, 0x202c, 0x202d)}y${cp(0x2066, 0x2067, 0x2068, 0x2069)}z`)).toBe("xyz");
+    expect(sanitizeLine(`m${cp(0x200e)}e${cp(0x200f)}n${cp(0x61c)}u`)).toBe("menu");
+  });
+
+  it("D4: removes C1 control characters (U+0080-U+009F), including 8-bit DCS/OSC/CSI introducers", () => {
+    expect(sanitizeLine(`a${cp(0x90, 0x9d)}b`)).toBe("ab");
+    expect(sanitizeLine(`a${cp(0x80, 0x85, 0x9f)}b`)).toBe("ab");
+    expect(sanitizeLine(`a${cp(0x9b)}31mb`)).not.toMatch(/[\u0080-\u009F]/);
+  });
+
+  it("D4: removes invisible zero-width space, word joiner and BOM", () => {
+    expect(sanitizeLine(`a${cp(0x200b)}b${cp(0x2060)}c${cp(0xfeff)}d`)).toBe("abcd");
+  });
+
+  it("D4: the combined audit payload leaves no unsafe character behind", () => {
+    const payload = `a${cp(0x202e)}b${cp(0x90, 0x9d)}${cp(0x1b)}[2J${cp(0x1b)}]0;pwn${cp(0x07)}x`;
+    expect(sanitizeLine(payload)).toBe("abx");
+  });
+
+  it("D4: preserves French accents, CJK, emoji and ZWJ emoji sequences", () => {
+    expect(sanitizeLine("Café éàüç ÇA œ « »")).toBe("Café éàüç ÇA œ « »");
+    expect(sanitizeLine("日本語")).toBe("日本語");
+    const family = `👨${cp(0x200d)}👩${cp(0x200d)}👧`;
+    expect(sanitizeLine(family)).toBe(family);
+  });
+
+  it("D4: stays within the width budget after sanitizing unsafe input", () => {
+    const lines = wrapParagraph(`é${cp(0x202e, 0x90)} `.repeat(200), 80);
+    for (const line of lines) expect(displayWidth(line)).toBeLessThanOrEqual(80);
   });
 });
 

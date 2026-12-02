@@ -50,7 +50,7 @@ src/
                                           implementation, validates fixtures
                                           with the zod schemas.
       content.fixtures.ts                INFRASTRUCTURE: raw content data, incl.
-                                          ROUTE_OVERVIEW (real route metadata).
+                                          ROUTE_OVERVIEW (derived from routes.ts).
       composition.ts                     COMPOSITION: the one file that wires
                                           the concrete repository to the
                                           contract. No DI framework — just an
@@ -75,7 +75,7 @@ src/
   platform/                              Reusable, feature-agnostic.
     http/
       client-detector.ts                 Pure HTTP content-negotiation logic.
-      terminal-routes.ts                 TERMINAL_PATHS allowlist (incl. the
+      terminal-routes.ts                 matchRoutePattern / isTerminalPath (patterns passed in; incl. the
                                           one dynamic "/explore/:id" pattern)
                                           + path helpers.
       terminal-response.ts               Generic terminal response headers/404 body.
@@ -89,8 +89,10 @@ src/
 
   proxy.ts                               Next's Proxy convention. Thin: calls
                                           platform/http, no data fetching.
-                                          config.matcher lists all six
-                                          routes (one dynamic pattern).
+                                          config.matcher is a broad literal
+                                          (all but /_next and the internal
+                                          handler); routes come from
+                                          modules/content/routes.ts.
 
 tests/
   unit/                                  Mirrors the src/ layout above, plus:
@@ -168,19 +170,21 @@ catches a real violation):
 ## Request flow
 
 ```
-Request to one of the six routes (one is dynamic: /explore/<id>)
+Any GET/HEAD request (six catalog routes, one dynamic: /explore/<id>)
         │
         ▼
   src/proxy.ts  (Next.js "Proxy")
   calls platform/http/{client-detector,terminal-routes}.ts
         │
-        ├─ not GET/HEAD, or path not in TERMINAL_PATHS ──▶ NextResponse.next() (untouched)
+        ├─ not GET/HEAD, or an unknown static-asset-looking path ──▶ NextResponse.next()
         │
         ├─ client negotiation says "wants HTML" ──▶ NextResponse.next()
-        │                                             + Cache-Control: no-store
+        │                 (+ Cache-Control: no-store on catalog routes; an unknown
+        │                  path keeps Next's normal HTML 404 for browsers)
         │
         └─ client negotiation says "wants terminal text" ──▶ NextResponse.rewrite(
                                                                  /terminal-response/<same path>
+                                                                 (unknown paths too: text/plain 404)
                                                                  (query string preserved)
                                                                )
                                                                      │
@@ -191,16 +195,16 @@ Request to one of the six routes (one is dynamic: /explore/<id>)
                                                dispatch, forwarding ?q=/?category= for /explore)
 ```
 
-The public URL never changes for any of the six routes — no redirect, no
-separate terminal domain/path. `proxy.ts`'s `config.matcher` is a literal
-array (Next's static-analysis requirement for Proxy) listing all six
-patterns, including the one dynamic `"/explore/:id"`; its agreement with
-`platform/http/terminal-routes.ts`'s `TERMINAL_PATHS` and with
-`modules/content/terminal/registry.ts`'s `CONTENT_TERMINAL_KEYS` is
-asserted by `tests/unit/architecture.test.ts` — and the dynamic case's
-actual *behavior* (not just its name in a list) is exercised directly
-against `resolveContentTerminalText("explore/<real-id>", ...)` in the same
-test file.
+The public URL never changes for any route — no redirect, no separate
+terminal domain/path. The six routes are declared once in
+`modules/content/routes.ts` (the route catalog); `proxy.ts`, the terminal
+registry (`Record<ContentRouteId, renderer>`, so a missing renderer is a
+compile error), the dashboard route table, the navigation and the
+playground tabs all derive from it. `proxy.ts`'s `config.matcher` is a
+broad literal (Next requires a static one). `tests/unit/architecture.test.ts`
+asserts the catalog matches the `src/app/**/page.tsx` files and that every
+catalog route dispatches to a renderer; `tests/unit/proxy.test.ts` covers the
+rewrite decisions with real `NextRequest`s.
 
 `/playground` is deliberately **not** rewritten to a React-rendered HTML
 blob for curl: it has its own short, honest terminal notice

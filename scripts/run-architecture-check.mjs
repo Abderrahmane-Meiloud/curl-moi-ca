@@ -3,13 +3,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildGraph, checkLayerRules, findCycles } from "./check-architecture.mjs";
 
-// This plain Node script can't execute .ts sources directly (no loader is
-// registered), so it only runs the cycle/layer-dependency checks, which
-// work from the file system alone. Route registry / Proxy matcher
-// consistency needs the real TERMINAL_PATHS/config/registry TS modules
-// loaded, which `tests/unit/architecture.test.ts` does via Vitest — that
-// test is the authoritative check for that rule; this CLI is a convenience
-// wrapper over the cycle/layer checks for `npm run check:architecture`.
+// This plain Node script cannot execute .ts sources (no loader registered), so it
+// only runs the cycle/layer checks. Catalog-vs-pages consistency needs the real
+// TypeScript catalog and runs in tests/unit/architecture.test.ts (authoritative).
 
 const PROJECT_ROOT = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const SRC_ROOT = path.join(PROJECT_ROOT, "src");
@@ -38,10 +34,10 @@ if (layerViolations.length > 0) {
   console.log("PASS - no forbidden layer dependencies");
 }
 
+
 console.log(
-  "\nNote: route registry / Proxy matcher consistency is checked in tests/unit/architecture.test.ts " +
-    "(it imports the real TERMINAL_PATHS/config/registry TS modules directly via Vitest, which this " +
-    "plain Node script cannot do without a build step)."
+  "\nNote: route catalog / page consistency is checked in tests/unit/architecture.test.ts " +
+    "(it needs the TypeScript catalog, which Vitest loads)."
 );
 
 process.exit(exitCode);

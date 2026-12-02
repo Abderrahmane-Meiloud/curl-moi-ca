@@ -35,9 +35,18 @@ describe("content-service", () => {
     expect(content.curlExamples.length).toBeGreaterThan(0);
     expect(content.notes.length).toBeGreaterThan(0);
     for (const example of content.curlExamples) {
-      expect(example.command).toMatch(/^curl\.exe /);
+      expect(example.command).toMatch(/^curl /); // D2: portable default, not the Windows-only curl.exe
       expect(example.command).toContain(ORIGIN);
     }
+  });
+
+  it("getHelpContent documents ?color=never (D3) and curl.exe as the Windows alternative (D2)", async () => {
+    const content = await getHelpContent(ORIGIN);
+    expect(content.notes.join("\n")).toContain("?color=never");
+    expect(content.notes.join("\n")).toContain("curl.exe");
+    expect(content.curlExamples.some((e) => e.command.includes("color=never"))).toBe(true);
+    // curl.exe appears only as documentation, never inside a copyable command.
+    expect(content.curlExamples.some((e) => e.command.includes("curl.exe"))).toBe(false);
   });
 
   it("getHelpContent uses a different origin when given one (not hardcoded localhost)", async () => {

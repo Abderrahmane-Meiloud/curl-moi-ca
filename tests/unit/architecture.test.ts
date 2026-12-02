@@ -4,12 +4,12 @@ import { describe, expect, it } from "vitest";
 import {
   buildGraph,
   checkLayerRules,
-  checkRouteRegistryConsistency,
+  checkRouteCatalogConsistency,
+  listAppPageRoutes,
   findCycles,
 } from "../../scripts/check-architecture.mjs";
-import { config as proxyConfig } from "@/proxy";
-import { TERMINAL_PATHS } from "@/platform/http/terminal-routes";
-import { CONTENT_TERMINAL_KEYS, resolveContentTerminalText } from "@/modules/content/terminal/registry";
+import { CONTENT_ROUTES } from "@/modules/content/routes";
+import { resolveContentTerminalText } from "@/modules/content/terminal/registry";
 
 const SRC_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "src");
 
@@ -47,25 +47,34 @@ describe("architecture: import graph (real src/ tree)", () => {
   });
 });
 
-describe("architecture: route registry / Proxy matcher consistency (real modules)", () => {
-  it("keeps TERMINAL_PATHS, proxy.ts's config.matcher, and the content terminal registry's key list in sync", () => {
-    const violations = checkRouteRegistryConsistency({
-      terminalPaths: [...TERMINAL_PATHS],
-      matcherPaths: proxyConfig.matcher,
-      registryKeys: CONTENT_TERMINAL_KEYS,
+describe("architecture: route catalog (real modules)", () => {
+  it("keeps the route catalog and src/app page routes in sync", () => {
+    const violations = checkRouteCatalogConsistency({
+      catalogPaths: CONTENT_ROUTES.map((route) => route.path),
+      pagePaths: listAppPageRoutes(SRC_ROOT),
     });
     expect(violations).toEqual([]);
   });
 
-  it("actually dispatches the dynamic explore/:id family, not just its key-list entry", async () => {
-    // The key list above has one static placeholder ("explore/:id") for the
-    // whole dynamic family; this exercises the real resolver function to
-    // prove dynamic dispatch itself works, not just the naming convention.
+  it("has unique ids and paths", () => {
+    expect(new Set(CONTENT_ROUTES.map((r) => r.id)).size).toBe(CONTENT_ROUTES.length);
+    expect(new Set(CONTENT_ROUTES.map((r) => r.path)).size).toBe(CONTENT_ROUTES.length);
+  });
+
+  it("dispatches every catalog route to a renderer (the dynamic family with a real id)", async () => {
+    const options = { origin: "http://localhost:3000", colors: false };
+    for (const route of CONTENT_ROUTES) {
+      const key = route.path.replace("[id]", "negotiation").replace(/^\//, "");
+      await expect(resolveContentTerminalText(key, new URLSearchParams(), options)).resolves.not.toBeNull();
+    }
+  });
+
+  it("returns null for an unknown id, an empty id and an unknown route", async () => {
     const emptyParams = new URLSearchParams();
     const options = { origin: "http://localhost:3000", colors: false };
-    await expect(resolveContentTerminalText("explore/negotiation", emptyParams, options)).resolves.not.toBeNull();
     await expect(resolveContentTerminalText("explore/does-not-exist", emptyParams, options)).resolves.toBeNull();
     await expect(resolveContentTerminalText("explore/", emptyParams, options)).resolves.toBeNull();
+    await expect(resolveContentTerminalText("nope", emptyParams, options)).resolves.toBeNull();
   });
 });
 
@@ -160,34 +169,33 @@ describe("architecture: negative fixtures (demonstrate the checks actually catch
     expect(violations[0].reason).toMatch(/shared\/ui must not depend on feature internals/);
   });
 
-  it("checkRouteRegistryConsistency flags a path missing from the matcher", () => {
-    const violations = checkRouteRegistryConsistency({
-      terminalPaths: ["/", "/help", "/extra"],
-      matcherPaths: ["/", "/help"],
-      registryKeys: ["", "help"],
-    });
+  it("checkRouteCatalogConsistency flags a catalog route with no page", () => {
+    const violations = checkRouteCatalogConsistency({ catalogPaths: ["/", "/extra"], pagePaths: ["/"] });
     expect(violations).toContainEqual(
-      expect.objectContaining({ path: "/extra", reason: expect.stringContaining("missing from proxy.ts") })
+      expect.objectContaining({ path: "/extra", reason: expect.stringContaining("no src/app page.tsx") })
     );
   });
 
-  it("checkRouteRegistryConsistency flags a matcher path with no registry entry", () => {
-    const violations = checkRouteRegistryConsistency({
-      terminalPaths: ["/", "/help"],
-      matcherPaths: ["/", "/help"],
-      registryKeys: ["" /* missing "help" */],
-    });
+  it("checkRouteCatalogConsistency flags a page missing from the catalog", () => {
+    const violations = checkRouteCatalogConsistency({ catalogPaths: ["/"], pagePaths: ["/", "/orphan"] });
     expect(violations).toContainEqual(
-      expect.objectContaining({ path: "/help", reason: expect.stringContaining("no corresponding content terminal registry key") })
+      expect.objectContaining({ path: "/orphan", reason: expect.stringContaining("missing from the route catalog") })
     );
   });
 
-  it("checkRouteRegistryConsistency reports nothing for a consistent fixture", () => {
-    const violations = checkRouteRegistryConsistency({
-      terminalPaths: ["/", "/help"],
-      matcherPaths: ["/", "/help"],
-      registryKeys: ["", "help"],
-    });
-    expect(violations).toEqual([]);
+  it("checkRouteCatalogConsistency reports nothing for a consistent fixture", () => {
+    expect(checkRouteCatalogConsistency({ catalogPaths: ["/", "/help"], pagePaths: ["/help", "/"] })).toEqual([]);
+  });
+
+  it("checkLayerRules flags the route catalog importing anything internal", () => {
+    const fakeGraph = new Map([
+      [
+        "modules/content/routes.ts",
+        { rawSpecifiers: ["./content.models"], internalDeps: new Set(["modules/content/content.models.ts"]) },
+      ],
+    ]);
+    const violations = checkLayerRules(fakeGraph);
+    expect(violations).toHaveLength(1);
+    expect(violations[0].reason).toMatch(/route catalog must stay dependency-free/);
   });
 });

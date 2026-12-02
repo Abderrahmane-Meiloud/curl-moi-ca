@@ -48,7 +48,7 @@ the organizer and are out of this repository's control.
   reduced-motion aware; see `docs/DECISIONS.md` §19)
 - **zod** for fixture/content schema validation
 - **Vitest** (unit), **Playwright** (end-to-end), a custom HTTP
-  integration script driving the real Windows `curl.exe`
+  integration script driving the real system `curl` binary
 - **ESLint**, **Prettier**
 
 ## Installation
@@ -57,7 +57,7 @@ Requirements:
 
 - Node.js (tested with v26.13.1; Next.js 16 requires `>=20.9.0`)
 - npm
-- Windows `curl.exe` (built into modern Windows; used for HTTP verification)
+- `curl` (used for HTTP verification; `curl.exe` is built into Windows 10+). The runner picks `curl.exe` on Windows and `curl` elsewhere; set `CURL_BIN` to override. Only Windows has been exercised so far — Linux/macOS are expected to work but are **not yet verified**.
 
 ```powershell
 cd "C:\Nuit de linfo\curl-moi-ca"
@@ -84,27 +84,38 @@ By default the server listens on port 3000. Adjust the port with
 
 With the server running on port 3000:
 
-```powershell
+```sh
 # Terminal (plain text) representation of the home page
-curl.exe -sS --max-time 10 http://localhost:3000/
+curl -sS --max-time 10 http://localhost:3000/
 
 # Terminal representation of the help page, with response headers
-curl.exe -sS -D - --max-time 10 http://localhost:3000/help
+curl -sS -D - --max-time 10 http://localhost:3000/help
 
 # Force the HTML representation explicitly, even for a script
-curl.exe -sS -H "Accept: text/html" -A "Mozilla/5.0" --max-time 10 http://localhost:3000/
+curl -sS -H "Accept: text/html" -A "Mozilla/5.0" --max-time 10 http://localhost:3000/
 
 # HEAD request — headers only, no body
-curl.exe -sS -I --max-time 10 http://localhost:3000/
+curl -sS -I --max-time 10 http://localhost:3000/
 
 # Dashboard and a filtered Explore search, in plain text
-curl.exe -sS --max-time 10 http://localhost:3000/dashboard
-curl.exe -sS --max-time 10 "http://localhost:3000/explore?category=Design"
+curl -sS --max-time 10 http://localhost:3000/dashboard
+curl -sS --max-time 10 "http://localhost:3000/explore?category=Design"
 
 # A resource detail page, and the real 404 for an unknown one
-curl.exe -sS --max-time 10 http://localhost:3000/explore/negotiation
-curl.exe -sS -D - --max-time 10 http://localhost:3000/explore/does-not-exist
+curl -sS --max-time 10 http://localhost:3000/explore/negotiation
+curl -sS -D - --max-time 10 http://localhost:3000/explore/does-not-exist
+
+# Plain text with no ANSI escape sequences (redirected or captured output)
+curl -sS "http://localhost:3000/?color=never" > home.txt
 ```
+
+**Windows:** in Windows PowerShell 5.1, `curl` is an alias of `Invoke-WebRequest`;
+use `curl.exe` instead (same arguments). `cmd.exe` and PowerShell 7 run `curl` directly.
+
+**Colors:** terminal output is colored with ANSI escape codes by default. An HTTP
+server cannot know whether a client's output is a terminal or a redirected file, so
+there is no automatic detection: append `?color=never` to any URL to get plain text
+when redirecting, piping or capturing output.
 
 Or open any of the routes below in a regular browser.
 
@@ -118,7 +129,7 @@ Or open any of the routes below in a regular browser.
 | `/explore/[id]` | Resource detail; real `404` for an unknown id | Same detail; real `404` body for an unknown id |
 | `/help` | Documentation with copyable curl commands | Same commands, plain text |
 | `/playground` | Web-only side-by-side browser/terminal comparison (`?route=`) | A short, honest "this page is web-only" notice |
-| anything else | Next.js's standard `404` page | Same standard `404` (not a disguised success page) |
+| anything else | Next.js's standard HTML `404` page | A genuine `404` as `text/plain; charset=utf-8` (never HTML). Static-asset paths such as `/favicon.ico` keep the framework's own behavior |
 
 Content negotiation happens on the **same public URL** via an internal
 rewrite (`src/proxy.ts` → `src/app/terminal-response/[[...path]]/route.ts`,
@@ -140,7 +151,7 @@ npm run test:e2e           # Playwright browser tests (desktop + mobile, incl.
                            # search/filter/mobile-menu and the home hero's
                            # GSAP animations, both normal and reduced-motion)
 npm run verify:http        # Builds nothing itself — starts a real `next start`
-                            # server, drives it with real curl.exe, and checks
+                            # server, drives it with the real curl binary, and checks
                             # status/headers/width/cache-contamination/etc.
                             # across all six routes.
 ```
@@ -161,6 +172,8 @@ src/
     content.repository.in-memory.ts   infrastructure: the only concrete implementation
     content.fixtures.ts               infrastructure: the single source of truth for content data
     composition.ts                    the one file that wires the concrete repo to the contract
+    routes.ts                         the single typed catalog of public page routes
+    curl-command.ts                   builds the copyable `curl` commands
     content.service.ts                application: shared view-model builders for every page
     terminal/                         feature-specific text blocks, dispatch registry
                                        (incl. the dynamic explore/:id family), the

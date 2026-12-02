@@ -1,35 +1,59 @@
 import { describe, expect, it } from "vitest";
-import { isTerminalPath, TERMINAL_PATHS, toTerminalRewritePath } from "@/platform/http/terminal-routes";
+import {
+  isStaticAssetPath,
+  isTerminalPath,
+  matchRoutePattern,
+  toTerminalRewritePath,
+} from "@/platform/http/terminal-routes";
 
-describe("TERMINAL_PATHS / isTerminalPath", () => {
-  it("includes exactly the allowlisted public paths, including the one dynamic pattern", () => {
-    expect(TERMINAL_PATHS).toEqual(["/", "/help", "/dashboard", "/explore", "/explore/:id", "/playground"]);
+const PATTERNS = ["/", "/help", "/dashboard", "/explore", "/explore/[id]", "/playground"];
+
+describe("matchRoutePattern", () => {
+  it("matches exact patterns only", () => {
+    expect(matchRoutePattern("/help", "/help")).toEqual({});
+    expect(matchRoutePattern("/help", "/help/extra")).toBeNull();
+    expect(matchRoutePattern("/help", "/HELP")).toBeNull(); // case-sensitive, by design
+    expect(matchRoutePattern("/help", "/helpx")).toBeNull(); // no prefix matching
   });
 
-  it("recognizes allowlisted exact paths", () => {
-    expect(isTerminalPath("/")).toBe(true);
-    expect(isTerminalPath("/help")).toBe(true);
-    expect(isTerminalPath("/dashboard")).toBe(true);
-    expect(isTerminalPath("/explore")).toBe(true);
-    expect(isTerminalPath("/playground")).toBe(true);
+  it("captures exactly one non-empty segment for [param]", () => {
+    expect(matchRoutePattern("/explore/[id]", "/explore/negotiation")).toEqual({ id: "negotiation" });
+    expect(matchRoutePattern("/explore/[id]", "/explore/")).toBeNull();
+    expect(matchRoutePattern("/explore/[id]", "/explore/a/b")).toBeNull();
+    expect(matchRoutePattern("/explore/[id]", "/explore")).toBeNull();
   });
 
-  it("recognizes the dynamic /explore/<id> family with exactly one segment", () => {
-    expect(isTerminalPath("/explore/negotiation")).toBe(true);
-    expect(isTerminalPath("/explore/some-id-123")).toBe(true);
+  it("treats regex metacharacters in a pattern literally", () => {
+    expect(matchRoutePattern("/a.b", "/a.b")).toEqual({});
+    expect(matchRoutePattern("/a.b", "/axb")).toBeNull();
+  });
+});
+
+describe("isTerminalPath", () => {
+  it("recognizes every pattern, including the dynamic family", () => {
+    for (const path of ["/", "/help", "/dashboard", "/explore", "/playground", "/explore/some-id-123"]) {
+      expect(isTerminalPath(path, PATTERNS)).toBe(true);
+    }
   });
 
-  it("rejects /explore/<id> variants with more or fewer segments", () => {
-    expect(isTerminalPath("/explore/")).toBe(false);
-    expect(isTerminalPath("/explore/a/b")).toBe(false);
+  it("rejects anything not in the given patterns", () => {
+    for (const path of ["/help/extra", "/does-not-exist", "", "/dashboards", "/explore/", "/explore/a/b"]) {
+      expect(isTerminalPath(path, PATTERNS)).toBe(false);
+    }
+  });
+});
+
+describe("isStaticAssetPath", () => {
+  it("flags paths whose last segment has a file extension", () => {
+    for (const path of ["/icon.png", "/favicon.ico", "/robots.txt", "/a/b/site.webmanifest"]) {
+      expect(isStaticAssetPath(path)).toBe(true);
+    }
   });
 
-  it("rejects anything not explicitly allowlisted", () => {
-    expect(isTerminalPath("/help/extra")).toBe(false);
-    expect(isTerminalPath("/does-not-exist")).toBe(false);
-    expect(isTerminalPath("")).toBe(false);
-    expect(isTerminalPath("/HELP")).toBe(false); // case-sensitive, by design
-    expect(isTerminalPath("/dashboards")).toBe(false); // no prefix matching
+  it("does not flag page-like paths", () => {
+    for (const path of ["/", "/help", "/nope", "/explore/negotiation", "/v1.2/page"]) {
+      expect(isStaticAssetPath(path)).toBe(false);
+    }
   });
 });
 
@@ -38,12 +62,9 @@ describe("toTerminalRewritePath", () => {
     expect(toTerminalRewritePath("/")).toBe("/terminal-response");
   });
 
-  it("maps a nested allowlisted path to its internal sub-route", () => {
+  it("maps nested paths (known or unknown) to their internal sub-route", () => {
     expect(toTerminalRewritePath("/help")).toBe("/terminal-response/help");
-    expect(toTerminalRewritePath("/dashboard")).toBe("/terminal-response/dashboard");
-  });
-
-  it("maps a dynamic /explore/<id> path to its internal sub-route, preserving the id", () => {
     expect(toTerminalRewritePath("/explore/negotiation")).toBe("/terminal-response/explore/negotiation");
+    expect(toTerminalRewritePath("/nope")).toBe("/terminal-response/nope");
   });
 });

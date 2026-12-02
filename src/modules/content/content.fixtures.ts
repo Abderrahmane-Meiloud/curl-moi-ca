@@ -1,11 +1,12 @@
 import type { ResourceItem, NavLink, RouteInfo } from "./content.models";
+import { CONTENT_ROUTES } from "./routes";
 
 /**
  * Single source of truth for curl-moi ça's content data. Both the HTML
  * renderer and the terminal text renderer read from these same constants
  * (via `content.service.ts`) so the two representations never drift.
  *
- * UI copy is French; the brand name and literal `curl.exe` shell
+ * UI copy is French; the brand name and literal `curl` shell
  * commands are intentionally left untranslated. Key figures shown to users
  * (route/resource counts) are computed in `content.service.ts` from this
  * data and from `platform/terminal/text.ts`'s `DEFAULT_WIDTH` — never
@@ -73,17 +74,14 @@ export const RESOURCES: ResourceItem[] = [
   },
 ];
 
-export const HOME_NAV_LINKS: NavLink[] = [
-  { label: "Accueil", href: "/" },
-  { label: "Tableau de bord", href: "/dashboard" },
-  { label: "Explorer", href: "/explore" },
-  { label: "Bac à sable", href: "/playground" },
-  { label: "Aide", href: "/help" },
-];
+/** Derived from the route catalog (`routes.ts`); order follows `navOrder`. */
+export const HOME_NAV_LINKS: NavLink[] = CONTENT_ROUTES.filter((route) => route.navOrder !== undefined)
+  .sort((a, b) => (a.navOrder ?? 0) - (b.navOrder ?? 0))
+  .map((route) => ({ label: route.label, href: route.path }));
 
 /**
  * Templates, not full commands: `content.service.ts` builds the actual
- * `curl.exe` command using the request's real public origin (not a
+ * `curl` command using the request's real public origin (not a
  * hardcoded `localhost:3000`), so the same command is correct whether
  * running locally or deployed.
  */
@@ -116,6 +114,11 @@ export const CURL_EXAMPLE_TEMPLATES: CurlExampleTemplate[] = [
     path: "/dashboard",
   },
   {
+    label: "Sortie sans couleurs ANSI (fichier, redirection, capture)",
+    flags: ["-sS", "--max-time", "10"],
+    path: "/?color=never",
+  },
+  {
     label: "Explorer les ressources, filtrées par catégorie",
     flags: ["-sS", "--max-time", "10"],
     path: "/explore?category=Design",
@@ -125,52 +128,20 @@ export const CURL_EXAMPLE_TEMPLATES: CurlExampleTemplate[] = [
 export const HELP_NOTES: string[] = [
   "La page navigateur et cette sortie terminal proviennent des mêmes données partagées et de la même URL publique.",
   "Il n'existe pas de domaine terminal séparé ni de redirection : la négociation de contenu se fait sur la même route.",
-  "Les chemins inconnus renvoient une vraie erreur 404, jamais une fausse page de succès.",
+  "Les chemins inconnus renvoient une vraie erreur 404 (en texte brut pour curl), jamais une fausse page de succès.",
+  "La sortie terminal est colorée (ANSI) par défaut. Le serveur ne peut pas savoir si la sortie est redirigée : ajoutez ?color=never à l'URL pour obtenir du texte sans séquences d'échappement.",
+  "Sous Windows PowerShell 5.1, curl est un alias de Invoke-WebRequest : utilisez curl.exe à la place de curl.",
   "Le bac à sable (/playground) reste focalisé sur le navigateur ; il n'a pas de représentation terminal dédiée.",
 ];
 
 /**
  * Describes curl-moi ça's own actual public routes — used on the dashboard and
- * in the terminal's key-figures summary. `hasTerminal` mirrors
- * `platform/http/terminal-routes.ts`'s `TERMINAL_PATHS` (checked for
- * consistency by `tests/unit/architecture.test.ts`), so this is real,
- * verifiable information about the running application.
+ * in the terminal's key-figures summary. Derived from the route catalog
+ * (`routes.ts`), which is the single source of truth for which routes exist.
  */
-export const ROUTE_OVERVIEW: RouteInfo[] = [
-  {
-    path: "/",
-    label: "Accueil",
-    hasTerminal: true,
-    description: "Présentation et chiffres clés.",
-  },
-  {
-    path: "/dashboard",
-    label: "Tableau de bord",
-    hasTerminal: true,
-    description: "Résumé agrégé des ressources et des routes.",
-  },
-  {
-    path: "/explore",
-    label: "Explorer",
-    hasTerminal: true,
-    description: "Liste de ressources, recherche et filtre par catégorie.",
-  },
-  {
-    path: "/explore/[id]",
-    label: "Détail d'une ressource",
-    hasTerminal: true,
-    description: "Fiche détaillée d'une ressource, avec vraie 404 si inconnue.",
-  },
-  {
-    path: "/help",
-    label: "Aide",
-    hasTerminal: true,
-    description: "Documentation et commandes curl copiables.",
-  },
-  {
-    path: "/playground",
-    label: "Bac à sable",
-    hasTerminal: false,
-    description: "Comparaison côte à côte, focalisée sur le navigateur.",
-  },
-];
+export const ROUTE_OVERVIEW: RouteInfo[] = CONTENT_ROUTES.map((route) => ({
+  path: route.path,
+  label: route.label,
+  hasTerminal: route.terminal === "full",
+  description: route.description,
+}));

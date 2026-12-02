@@ -7,7 +7,7 @@
  * (`modules/content/terminal/registry.ts`) to produce an actual response.
  */
 
-export const TERMINAL_NOT_FOUND_BODY = "404 Not Found\n\nThis terminal route does not exist.\n";
+export const TERMINAL_NOT_FOUND_BODY = "404 Not Found\n\nThis route does not exist. See /help for the available routes.\n";
 
 export function buildTerminalHeaders(): Headers {
   const headers = new Headers();

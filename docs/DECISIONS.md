@@ -28,16 +28,19 @@ is never over-trusted as "this is curl," while an explicit `q=0` exclusion
 or browser HTML preference is still respected. Covered by
 `tests/unit/platform/http/client-detector.test.ts` (24 cases).
 
-## 2. Allowlist-based rewriting, not a blocklist
+## 2. One route catalog; broad matcher, explicit decision in code
 
-`proxy.ts` matches **only** the known public routes (both in
-`config.matcher` and in a runtime `Set`/regex check), rather than matching
-broadly and excluding assets, APIs, etc. This keeps assets, framework
-internals, APIs, non-GET/HEAD requests and the internal terminal route
-itself out of the rewrite matcher, and prevents rewrite loops, by
-construction — there is nothing to exclude because nothing else is ever
-matched in the first place.
+The public page routes are declared once, in `modules/content/routes.ts`
+(typed, dependency-free). The Proxy's terminal allowlist, the terminal
+registry, the dashboard route table, the navigation links and the
+playground tabs are all derived from it, and a unit test asserts every
+catalog entry has a matching `src/app/**/page.tsx` (and vice versa).
 
+`proxy.ts`'s `config.matcher` is a literal (a Next.js requirement) and is
+deliberately broad — everything except `/_next/` and the internal
+`/terminal-response` handler. What is actually rewritten is decided in
+`proxy()` from the catalog, only for GET/HEAD, and never for
+static-asset-looking paths (a final segment with a file extension).
 ## 3. `/terminal-response/[[...path]]` is reachable directly, by design
 
 Visiting `/terminal-response/help` directly works and returns the same
@@ -45,18 +48,19 @@ content as the rewritten `/help` request. This is intentional, not an
 oversight: the internal route is not a security boundary, and it serves
 the same public content either way.
 
-## 4. Unknown paths outside the allowlist get Next's standard 404 (HTML)
+## 4. Unknown paths: text 404 for curl, HTML 404 for browsers
 
-A request to e.g. `/does-not-exist` never reaches the proxy's negotiation
-logic at all — it falls through to Next.js's own App Router 404 handling,
-which is HTML regardless of client. This is still a **real** `404` status
-(verified for both a curl-like and a browser-like request in
-`tests/integration/verify-http.mjs`). The `/terminal-response/[[...path]]`
-route handler itself _does_ return a `text/plain` 404 for any unrecognized
-segment under that internal route, so the plain-text 404 code path exists
-and is tested — it's just not wired to arbitrary top-level paths, since the
-terminal representation is intentionally scoped to the six allowlisted
-routes.
+A curl-negotiated request for a path that is not in the catalog (e.g.
+`/does-not-exist`, `/help/extra`) is rewritten to the same internal
+handler, whose registry resolves nothing and answers with a genuine
+`404` and a short `text/plain; charset=utf-8` body — curl never receives
+HTML. A browser-negotiated request is left untouched, so the normal
+Next.js HTML 404 page is preserved. Static-asset-looking paths
+(`/icon.png`, `/favicon.ico`) are never rewritten; for those the framework
+decides (a missing file stays a normal 404). Covered by
+`tests/unit/proxy.test.ts` and `tests/integration/verify-http.mjs`.
+(This replaces the earlier decision to leave unknown paths to Next's HTML
+404 for every client.)
 
 ## 5. `Vary` on the HTML (browser) response is framework-controlled
 
@@ -136,7 +140,7 @@ fixture constants, translating the data (rather than only the HTML
 templates) keeps the "one source of truth" guarantee fully intact.
 
 **Left untranslated, deliberately:** the `curl-moi ça` brand name, and
-every literal `curl.exe ...` shell command (commands are not prose).
+every literal `curl ...` shell command (commands are not prose).
 
 ## 12. Why `#FF6534` was split into two tokens
 
@@ -159,34 +163,26 @@ grid → process steps → FAQ, etc.) was recorded and used as layout
 *inspiration* for this app's own stat-row/filter-chip/card-grid patterns —
 not its colors, copy, or branding, which are original to this project.
 
-## 14. Dynamic route matching: `/explore/:id`
+## 14. Dynamic route matching: `/explore/[id]`
 
-Next's Proxy `matcher` supports `:param`-style literal pattern strings
-natively, so `"/explore/:id"` is in `proxy.ts`'s matcher literal rather
-than reaching for a path-matching library. `platform/http/terminal-routes.ts`'s
-`isTerminalPath()` implements the equivalent check with one bounded regex
-(`/^\/explore\/([^/]+)$/` — exactly one non-empty segment, no further
-slashes) rather than a general-purpose router.
+`platform/http/terminal-routes.ts` exposes `matchRoutePattern()`: Next-style
+`[param]` segments match exactly one non-empty segment, everything else is
+an exact, case-sensitive literal (regex metacharacters escaped). It takes
+patterns as arguments and knows no routes itself.
 
-## 15. Registry design: a resolver function, not a flat record
+## 15. Registry design: catalog-driven dispatch
 
-A flat `Record<string, Renderer>` cannot represent "any `explore/<id>`" as
-a single entry. `modules/content/terminal/registry.ts` instead exports a
-`resolveContentTerminalText(key, searchParams)` function: static keys
-(`""`, `"help"`, `"dashboard"`, `"playground"`) are handled directly;
-`"explore"` forwards `?q=`/`?category=` to `getExploreContent()` (the same
-application service the web page calls); and any `"explore/<id>"` key is
-dispatched to `getExploreDetailContent()`, returning `null` (→ a real 404)
-for an unknown id. `CONTENT_TERMINAL_KEYS` (a plain string list, with
-`"explore/:id"` standing in for the whole dynamic family) exists purely so
-the matcher/registry consistency test has something to compare against
-`TERMINAL_PATHS`; the dynamic case's actual dispatch behavior is tested
-directly against the function, not inferred from the key list.
+`modules/content/terminal/registry.ts` walks the route catalog, matches the
+requested path with `matchRoutePattern()`, and calls the renderer for that
+route id. The renderer table is typed `Record<ContentRouteId, …>`, so a
+catalog route without a renderer fails to compile. `"explore"` forwards
+`?q=`/`?category=` to `getExploreContent()`; `"explore/<id>"` returns
+`null` (→ a real 404) for an unknown id.
 
 ## 16. Playground: real comparison, no arbitrary execution
 
 The Playground page offers exactly four hardcoded, known local routes
-(`PLAYGROUND_ROUTES` in `modules/content/terminal/playground-routes.ts`:
+(`PLAYGROUND_ROUTES`, derived from the catalog's `playground` flag:
 home, dashboard, explore, help — `/playground` itself is excluded, since
 it's the page doing the comparing) selected via a closed `?route=` enum
 (validated against that list; an unrecognized value silently falls back to
@@ -200,7 +196,7 @@ page or its helper.
 
 ## 17. Why `/playground` still gets a terminal response
 
-Rather than leaving it out of `TERMINAL_PATHS` entirely (which would mean
+Rather than giving it no terminal response at all (catalog entry `terminal: "notice"`) (which would mean
 curl gets the full interactive page's raw HTML — unreadable), it's
 included with a short, dedicated notice (`renderPlaygroundTerminalNotice()`)
 explaining the page is web-only and listing the real routes it compares.
@@ -315,3 +311,23 @@ or invented anywhere in this codebase. This repository is generic, reusable
 preparation: original branding and content only, no invented competition
 subject, and no claim of final submission eligibility anywhere in these
 docs or the UI.
+
+## 20. Engineering-audit corrections (D1–D5)
+
+- **D2 (portable commands):** copyable commands use `curl`
+  (`modules/content/curl-command.ts`). `curl.exe` is documented as the
+  Windows PowerShell 5.1 alternative (where `curl` aliases
+  `Invoke-WebRequest`). The HTTP integration runner uses `curl.exe` on
+  Windows and `curl` elsewhere (`CURL_BIN` overrides). Only Windows has been
+  exercised; Linux/macOS are unverified.
+- **D3 (ANSI):** color stays on by default. A server cannot detect a TTY or
+  output redirection, so `?color=never` is the documented opt-out.
+- **D4 (sanitizing):** `sanitizeLine()` also removes C1 controls
+  (U+0080–U+009F), bidi embedding/override/isolate controls and marks, and
+  zero-width space / word joiner / BOM. ZWJ/ZWNJ, accents, CJK and emoji are
+  preserved.
+- **D5 (origin):** `platform/http/origin.ts` prefers `SITE_URL` (runtime) or
+  `NEXT_PUBLIC_SITE_URL` (inlined at build time) when it is a valid http(s)
+  origin; otherwise it builds the origin from `Host` and
+  `X-Forwarded-Proto`, accepting only `http`/`https` and a plain
+  `host[:port]`, and falls back to `http://localhost:3000`.

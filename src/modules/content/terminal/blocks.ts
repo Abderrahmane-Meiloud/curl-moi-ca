@@ -10,6 +10,7 @@ import { DEFAULT_WIDTH, divider, paragraph, table } from "@/platform/terminal/la
 import { alignedList } from "@/platform/terminal/layout";
 import { sanitizeLine, truncateToWidth } from "@/platform/terminal/text";
 import { paint } from "@/platform/terminal/ansi";
+import { buildCurlCommand } from "@/modules/content/curl-command";
 
 /**
  * Feature-owned, page-agnostic text blocks built from the reusable
@@ -80,7 +81,7 @@ export function navigationCommandsBlock(
   colors: boolean = true
 ): string[] {
   return links.flatMap((link, index) => {
-    const command = `curl.exe --max-time 10 ${origin}${link.href}`;
+    const command = buildCurlCommand(origin, ["--max-time", "10"], link.href);
     // Guards against an unusually long deployed origin pushing the line past
     // the width limit; local/typical origins never hit this.
     const line = truncateToWidth(`$ ${sanitizeLine(command)}`, width);

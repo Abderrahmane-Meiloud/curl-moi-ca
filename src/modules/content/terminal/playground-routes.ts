@@ -4,6 +4,7 @@ import { renderDashboardText } from "@/modules/content/terminal/renderers/dashbo
 import { renderExploreText } from "@/modules/content/terminal/renderers/explore";
 import { renderHelpText } from "@/modules/content/terminal/renderers/help";
 import { renderHomeText } from "@/modules/content/terminal/renderers/home";
+import { CONTENT_ROUTES } from "@/modules/content/routes";
 import { brandHeader, navigationCommandsBlock } from "@/modules/content/terminal/blocks";
 import { composePage, DEFAULT_WIDTH, paragraph } from "@/platform/terminal/layout";
 
@@ -15,12 +16,9 @@ import { composePage, DEFAULT_WIDTH, paragraph } from "@/platform/terminal/layou
  * docs/DECISIONS.md), so it lives here instead: a presentation-layer file
  * that is allowed to depend on both.
  */
-export const PLAYGROUND_ROUTES: PlaygroundRoute[] = [
-  { key: "home", label: "Accueil", path: "/" },
-  { key: "dashboard", label: "Tableau de bord", path: "/dashboard" },
-  { key: "explore", label: "Explorer", path: "/explore" },
-  { key: "help", label: "Aide", path: "/help" },
-];
+export const PLAYGROUND_ROUTES: PlaygroundRoute[] = CONTENT_ROUTES.filter((route) => route.playground).map(
+  (route) => ({ key: route.id, label: route.label, path: route.path })
+);
 
 export async function getPlaygroundTerminalText(
   key: string,

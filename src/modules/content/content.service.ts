@@ -10,6 +10,7 @@ import {
 } from "./content.models";
 import { contentRepository } from "./composition";
 import { CURL_EXAMPLE_TEMPLATES, HELP_NOTES, HOME_NAV_LINKS, ROUTE_OVERVIEW, SITE_TAGLINE, SITE_TITLE } from "./content.fixtures";
+import { buildCurlCommand } from "./curl-command";
 import { DEFAULT_WIDTH } from "@/platform/terminal/text";
 
 const NAV_LINKS = NavLinkSchema.array().parse(HOME_NAV_LINKS);
@@ -51,13 +52,6 @@ function computeKeyFigures(resourceCount: number): StatItem[] {
       note: "via /explore",
     },
   ];
-}
-
-/** Builds a real, copyable curl.exe command for the given public origin. */
-function buildCurlCommand(origin: string, flags: string[], path: string): string {
-  const url = `${origin}${path}`;
-  const quotedUrl = path.includes("?") ? `"${url}"` : url;
-  return ["curl.exe", ...flags, quotedUrl].join(" ");
 }
 
 /** Shared nav links, for pages (e.g. the playground) that need them without fetching a full view model. */

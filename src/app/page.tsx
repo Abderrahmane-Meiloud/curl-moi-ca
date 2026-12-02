@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ArrowRight, Terminal } from "lucide-react";
 import { getHomeContent } from "@/modules/content/content.service";
+import { buildCurlCommand } from "@/modules/content/curl-command";
 import { getPublicOrigin } from "@/platform/http/origin";
 import { BrandMark } from "@/shared/ui/BrandMark";
 import { CodeBlock } from "@/shared/ui/CodeBlock";
@@ -108,7 +109,7 @@ export default async function HomePage() {
             description="La même URL, exactement, lue dans un terminal plutôt que dans un navigateur."
             className="pb-20"
           >
-            <CodeBlock command={`curl.exe -sS --max-time 10 ${origin}/`} />
+            <CodeBlock command={buildCurlCommand(origin, ["-sS", "--max-time", "10"], "/")} />
           </Section>
         </div>
       </main>

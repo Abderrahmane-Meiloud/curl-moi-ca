@@ -56,10 +56,14 @@ export function HeroSpotlight({ children, className, as: Tag = "div" }: HeroSpot
       setY = gsap.quickTo(state, "y", { duration: 0.5, ease: "power3", onUpdate: applyToElement });
       el.addEventListener("mousemove", handleMove);
       el.addEventListener("mouseleave", handleLeave);
+      // Readiness signal: GSAP loads asynchronously, so pointer events before this
+      // point are ignored. Lets tests (and tooling) wait deterministically.
+      el.dataset.pointerReady = "true";
     });
 
     return () => {
       cancelled = true;
+      delete el.dataset.pointerReady;
       el.removeEventListener("mousemove", handleMove);
       el.removeEventListener("mouseleave", handleLeave);
     };
