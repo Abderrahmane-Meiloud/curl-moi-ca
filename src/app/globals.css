@@ -92,9 +92,51 @@ body {
   );
 }
 
+/* Subtle, slow drift of the same hero gradient's stop positions — a larger
+   background than the box plus an animated position, never color/opacity,
+   so contrast against hero text never changes. Collapsed to a single frame
+   by the global `prefers-reduced-motion` rule below, like every animation
+   in this file. */
+.hero-gradient-animated {
+  background-size: 160% 160%;
+  animation: hero-gradient-drift 16s ease-in-out infinite alternate;
+}
+
+@keyframes hero-gradient-drift {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
+  }
+}
+
 /* Orange gradient primary buttons. */
 .btn-gradient {
   background: linear-gradient(90deg, var(--color-accent-vivid), #ff8c4a);
+}
+
+/* Animated underline for desktop nav links (grows from the left on hover/focus). */
+.nav-link {
+  position: relative;
+}
+
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -4px;
+  height: 2px;
+  width: 100%;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s ease;
+}
+
+.nav-link:hover::after,
+.nav-link:focus-visible::after {
+  transform: scaleX(1);
 }
 
 @media (prefers-reduced-motion: reduce) {

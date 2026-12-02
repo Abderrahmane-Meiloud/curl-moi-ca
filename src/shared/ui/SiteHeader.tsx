@@ -74,6 +74,7 @@ export function SiteHeader({
               key={link.href}
               href={link.href}
               className={cn(
+                "nav-link",
                 light
                   ? "text-muted hover:text-foreground"
                   : "text-hero-muted hover:text-hero-foreground"

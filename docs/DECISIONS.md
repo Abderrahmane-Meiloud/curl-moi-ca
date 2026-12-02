@@ -219,6 +219,38 @@ not from new repository methods — the underlying data-access pattern
 doesn't change, only how the application layer shapes it for different
 views.
 
+## 19. Hero animation system: GSAP everywhere it needs real JS, plain CSS elsewhere
+
+GSAP (+ its ScrollTrigger and SplitText plugins, both free as of the
+installed 3.15.x) drives every effect that genuinely needs JavaScript —
+pointer tracking, scroll-position triggers, text splitting, numeric
+tweening: the home hero's line-by-line headline reveal (`HeroHeadline.tsx`,
+`SplitText`), the staggered paragraph/CTA and stat-row entrances
+(`HeroReveal.tsx`), the floating brand logo (`HeroLogo.tsx`), the magnetic
+CTA hover (`MagneticButton.tsx`), the animated stat counters
+(`StatCounter.tsx`), and the resource cards' scroll reveal
+(`ScrollReveal.tsx`, `ScrollTrigger`). The hero's slow background-gradient
+drift and the nav links' hover underline are plain CSS (`@keyframes` /
+`::after` + `transition`) — neither needs pointer tracking or scroll
+position, so a GSAP tween would be strictly more code for the same
+result, and CSS already gets reduced-motion handling for free from the
+existing global rule.
+
+All GSAP-driven components share one loader (`gsap-client.ts`) that
+dynamic-`import()`s GSAP and registers the plugins exactly once; this
+keeps GSAP out of the server bundle entirely (it touches `window` at
+import time) and out of every page that doesn't animate. Every component
+checks `prefers-reduced-motion` itself before animating anything — skipped
+entirely, not just shortened, consistent with the CSS reduced-motion rule
+— and every effect is reverted/killed in its `useEffect` cleanup
+(`SplitText.revert()`, `tween.kill()`, `ScrollTrigger` instances killed,
+event listeners removed) so remounts (e.g. Fast Refresh) never leak
+duplicate tweens or triggers. The magnetic hover additionally checks for a
+fine pointer (`hover: hover` and `pointer: fine`) so it never activates on
+touch devices, where it has no meaning. Content itself is never gated on
+JS: every animated element is already present and correct in the
+server-rendered HTML; GSAP only restyles the entrance, never the content.
+
 ## Known framework quirks encountered (for anyone debugging this later)
 
 - Windows `curl.exe -I` writes the header dump to the `-o` body file too
@@ -230,6 +262,19 @@ views.
   child process leaves the actual server process (and the port) alive.
   `tests/integration/verify-http.mjs` uses `taskkill /PID <pid> /T /F` on
   Windows to terminate the whole tree reliably.
+- A single hydration-mismatch warning ("1 Issue" in the Next.js dev
+  overlay) traced to a browser extension, not application code: the dev
+  server's own browser-log forwarding (`.next/dev/logs/next-development.log`)
+  showed `bis_skin_checked`/`bis_register`/`__processed_<uuid>__`
+  attributes injected into nearly every element — a known signature of
+  security/privacy browser extensions (e.g. Avast/AVG "Online Security")
+  that rewrite the DOM before React hydrates. Confirmed non-reproducible:
+  a clean, extension-free headless Chromium session against the same
+  server produced zero console errors/warnings. Fix: `suppressHydrationWarning`
+  on `<html>` and `<body>` in `src/app/layout.tsx` (the two elements the
+  extension actually touches) — the standard, scoped escape hatch React
+  itself documents for exactly this case; it does not hide genuine
+  hydration bugs elsewhere, since the prop isn't set on any other element.
 
 ## Competition-rules scope
 

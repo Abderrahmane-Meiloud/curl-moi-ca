@@ -127,22 +127,36 @@ across the e2e suite, not synthetic coordinates).
 
 A single `prefers-reduced-motion: reduce` block in `globals.css` collapses
 all CSS animation/transition durations to near-zero and disables smooth
-scrolling. The only CSS transitions in the app are `transition-opacity`/
-`transition-colors` on buttons/links for hover states.
+scrolling — this covers the hover/focus transitions (`transition-opacity`/
+`transition-colors`/the nav-link underline) and the two CSS-only
+animations below.
 
-The home page's hero (`src/shared/ui/HeroReveal.tsx`) adds one GSAP-driven
-entrance animation — the hero text/logo and the stat row fade/rise in on
-mount, staggered. It checks `prefers-reduced-motion` itself (via
-`window.matchMedia`) and skips the animation entirely when set, consistent
-with the CSS rule above; content is already present in the server-rendered
-HTML either way, so reduced motion loses only the entrance effect, never
-the content.
+The home page's hero has a small GSAP-driven animation system (see
+`docs/DECISIONS.md` §19 for the full rationale); every piece of it checks
+`prefers-reduced-motion` itself (`gsap-client.ts`'s `prefersReducedMotion()`)
+and skips entirely when set — never shortened, never silently different
+content, just no JS-driven motion:
+
+| Element | Normal motion | Reduced motion |
+| --- | --- | --- |
+| Hero headline (`HeroHeadline.tsx`) | SplitText splits it into lines, revealed with a rise+fade stagger | Rendered as normal text, no split, fully visible immediately |
+| Hero paragraph + CTA (`HeroReveal.tsx`) | Fade/rise in, staggered, after the headline | Visible immediately |
+| Stat row (`HeroReveal.tsx`) | Fade/rise in, staggered | Visible immediately |
+| Stat values (`StatCounter.tsx`) | Count up from 0 to the real value when scrolled into view | Real value shown immediately, no count |
+| Brand logo (`HeroLogo.tsx`) | Fades/scales in, then floats gently forever | Static, no entrance, no float |
+| Hero CTA (`MagneticButton.tsx`) | Nudges toward the pointer on hover (fine-pointer devices only) | No pointer-tracking translate; normal CSS hover/focus styles still apply |
+| Resource cards (`ScrollReveal.tsx`) | Fade/rise in, staggered, as the grid scrolls into view | Visible immediately, no scroll dependency |
+| Hero background | Slow `background-position` drift (plain CSS `@keyframes`) | Collapsed to a single frame by the global CSS rule above |
+
+In every case the real content is already correct in the server-rendered
+HTML; motion (reduced or not) only ever changes the entrance styling, never
+what's there or what it says.
 
 ## Component states (the "eight states" a reusable component should define)
 
 | Component | Default | Hover | Focus-visible | Active/selected | Disabled | Loading | Empty | Error |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Nav link | `text-muted` | `text-foreground` | accent outline | `aria-current` (filter chips and Playground tabs are marked current) | n/a | n/a | n/a | n/a |
+| Nav link | `text-muted` | `text-foreground` + animated underline (`.nav-link`, CSS `::after`) | accent outline + same underline | `aria-current` (filter chips and Playground tabs are marked current) | n/a | n/a | n/a | n/a |
 | Filter chip (`/explore`) | `border-border text-muted` | `border-accent text-foreground` | accent outline | `border-accent bg-accent-vivid/10 text-accent` + `aria-current="true"` | n/a | n/a | "Aucune ressource…" empty-state message | n/a |
 | Playground tab | `border-border text-muted` | `border-accent text-foreground` | accent outline | same active style + `aria-selected="true"` | n/a | n/a | n/a | n/a |
 | Copy button | `Copier` + copy icon | `border-accent text-foreground` | accent outline | `Copié` + check icon (1.5s) | n/a | n/a | n/a | silently no-ops if Clipboard API is unavailable (no error state surfaced — not a failure the user needs to act on) |

@@ -4,10 +4,15 @@ import { getHomeContent } from "@/modules/content/content.service";
 import { getPublicOrigin } from "@/platform/http/origin";
 import { BrandMark } from "@/shared/ui/BrandMark";
 import { CodeBlock } from "@/shared/ui/CodeBlock";
+import { HeroHeadline } from "@/shared/ui/HeroHeadline";
+import { HeroLogo } from "@/shared/ui/HeroLogo";
 import { HeroReveal } from "@/shared/ui/HeroReveal";
+import { MagneticButton } from "@/shared/ui/MagneticButton";
+import { ScrollReveal } from "@/shared/ui/ScrollReveal";
 import { Section } from "@/shared/ui/Section";
 import { SiteFooter } from "@/shared/ui/SiteFooter";
 import { SiteHeader } from "@/shared/ui/SiteHeader";
+import { StatCounter } from "@/shared/ui/StatCounter";
 
 export const dynamic = "force-dynamic";
 
@@ -34,25 +39,31 @@ export default async function HomePage() {
       <SiteHeader title={content.title} links={content.navLinks} overHero />
 
       <main className="flex-1">
-        <section className="hero-gradient">
-          <HeroReveal className="mx-auto grid max-w-5xl gap-10 px-6 py-16 sm:py-24 lg:grid-cols-[1fr_auto] lg:items-center">
+        <section className="hero-gradient hero-gradient-animated">
+          <div className="mx-auto grid max-w-5xl gap-10 px-6 py-16 sm:py-24 lg:grid-cols-[1fr_auto] lg:items-center">
             <div>
-              <h1 className="max-w-2xl font-serif text-4xl leading-tight text-hero-foreground sm:text-5xl">
+              <HeroHeadline className="max-w-2xl font-serif text-4xl leading-tight text-hero-foreground sm:text-5xl">
                 {highlightTagline(content.tagline)}
-              </h1>
-              <p className="mt-4 max-w-xl text-lg text-hero-muted">{content.intro}</p>
-              <div className="mt-10">
-                <a
-                  href="/help"
-                  className="btn-gradient inline-flex items-center justify-center gap-2 rounded-md px-5 py-3 text-sm font-medium text-accent-foreground shadow-[var(--shadow-card)] transition-opacity hover:opacity-90"
-                >
-                  Voir depuis un terminal
-                  <ArrowRight className="h-4 w-4" aria-hidden />
-                </a>
-              </div>
+              </HeroHeadline>
+              <HeroReveal delay={0.5}>
+                <p className="mt-4 max-w-xl text-lg text-hero-muted">{content.intro}</p>
+                <div className="mt-10">
+                  <MagneticButton>
+                    <a
+                      href="/help"
+                      className="btn-gradient inline-flex items-center justify-center gap-2 rounded-md px-5 py-3 text-sm font-medium text-accent-foreground shadow-[var(--shadow-card)] transition-opacity hover:opacity-90"
+                    >
+                      Voir depuis un terminal
+                      <ArrowRight className="h-4 w-4" aria-hidden />
+                    </a>
+                  </MagneticButton>
+                </div>
+              </HeroReveal>
             </div>
-            <BrandMark className="hidden h-32 w-32 text-accent-vivid lg:block" />
-          </HeroReveal>
+            <HeroLogo className="hidden lg:block">
+              <BrandMark className="h-32 w-32 text-accent-vivid" />
+            </HeroLogo>
+          </div>
         </section>
 
         <div className="border-b border-border bg-surface-alt">
@@ -64,7 +75,7 @@ export default async function HomePage() {
             {content.stats.map((stat) => (
               <div key={stat.id}>
                 <dd className="font-serif text-3xl text-foreground">
-                  {stat.value}
+                  <StatCounter value={stat.value} />
                   {stat.unit ? <span className="ml-1 text-base text-muted">{stat.unit}</span> : null}
                 </dd>
                 <dt className="mt-1 text-sm text-muted">{stat.label}</dt>
@@ -75,7 +86,7 @@ export default async function HomePage() {
 
         <div className="mx-auto max-w-5xl px-6">
           <Section title="Ressources">
-            <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <ScrollReveal as="ul" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {content.resources.map((resource) => (
                 <li
                   key={resource.id}
@@ -86,7 +97,7 @@ export default async function HomePage() {
                   <p className="mt-2 text-sm text-muted">{resource.summary}</p>
                 </li>
               ))}
-            </ul>
+            </ScrollReveal>
           </Section>
 
           <Section

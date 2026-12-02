@@ -41,7 +41,10 @@ the organizer and are out of this repository's control.
 - **Next.js 16** (App Router, Proxy, Route Handlers), **React 19**,
   **TypeScript** (strict mode)
 - **Tailwind CSS v4** with CSS-variable design tokens
-- **GSAP** for the home page's hero entrance animation (reduced-motion aware)
+- **GSAP** (+ ScrollTrigger, SplitText) for the home page's hero animation
+  system — headline reveal, staggered entrances, a floating logo, a
+  magnetic CTA, animated stat counters, and scroll-triggered card reveals
+  (all reduced-motion aware; see `docs/DECISIONS.md` §19)
 - **zod** for fixture/content schema validation
 - **Vitest** (unit), **Playwright** (end-to-end), a custom HTTP
   integration script driving the real Windows `curl.exe`
@@ -132,7 +135,9 @@ npm run typecheck          # tsc --noEmit
 npm run check:architecture # AST-based import-graph / layer-dependency / route-registry checks
 npm test                   # Vitest unit tests (negotiation, engine, services, renderers, registry, architecture)
 npm run coverage           # Vitest unit tests with v8 coverage
-npm run test:e2e           # Playwright browser tests (desktop + mobile, incl. search/filter/mobile-menu)
+npm run test:e2e           # Playwright browser tests (desktop + mobile, incl.
+                           # search/filter/mobile-menu and the home hero's
+                           # GSAP animations, both normal and reduced-motion)
 npm run verify:http        # Builds nothing itself — starts a real `next start`
                             # server, drives it with real curl.exe, and checks
                             # status/headers/width/cache-contamination/etc.
@@ -166,7 +171,11 @@ src/
     http/terminal-response.ts          generic terminal response headers / 404 body
     terminal/{text,layout}.ts          low-level text formatting primitives (wrap, pad, table, …)
   shared/ui/                         Generic React UI: CodeBlock, CopyButton,
-                                     Section, SiteHeader (incl. mobile menu), SiteFooter
+                                     Section, SiteHeader (incl. mobile menu), SiteFooter,
+                                     and the GSAP hero-animation components
+                                     (HeroHeadline, HeroReveal, HeroLogo,
+                                     MagneticButton, StatCounter, ScrollReveal,
+                                     gsap-client.ts)
   proxy.ts                          Next.js Proxy — thin, calls platform/http
 tests/unit/                         Vitest unit tests, mirrors src/ layout, + architecture.test.ts
 tests/integration/                  Real-server HTTP verification script (all 6 routes)

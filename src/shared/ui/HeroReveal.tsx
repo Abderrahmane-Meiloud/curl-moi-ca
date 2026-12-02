@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { loadGsap, prefersReducedMotion as getPrefersReducedMotion } from "@/shared/ui/gsap-client";
 
 type HeroRevealProps = {
   children: ReactNode;
@@ -25,14 +26,14 @@ export function HeroReveal({ children, className, delay = 0, as: Tag = "div" }: 
     const container = containerRef.current;
     if (!container) return;
 
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const targets = Array.from(container.children);
-    if (prefersReducedMotion || targets.length === 0) return;
+    if (getPrefersReducedMotion() || targets.length === 0) return;
 
     let cancelled = false;
-    import("gsap").then(({ gsap }) => {
+    let tween: gsap.core.Tween | undefined;
+    loadGsap().then(({ gsap }) => {
       if (cancelled) return;
-      gsap.fromTo(
+      tween = gsap.fromTo(
         targets,
         { opacity: 0, y: 16 },
         { opacity: 1, y: 0, duration: 0.6, ease: "power2.out", stagger: 0.12, delay }
@@ -41,6 +42,7 @@ export function HeroReveal({ children, className, delay = 0, as: Tag = "div" }: 
 
     return () => {
       cancelled = true;
+      tween?.kill();
     };
   }, [delay]);
 
