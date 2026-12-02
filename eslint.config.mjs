@@ -16,10 +16,6 @@ const eslintConfig = defineConfig([
     "coverage/**",
     "playwright-report/**",
     "test-results/**",
-    // Rollback backups and scratch scripts — not part of the app:
-    ".phase01-backup/**",
-    ".phase-tmp/**",
-    ".phase02-06-checkpoint/**",
   ]),
 ]);
 

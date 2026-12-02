@@ -69,10 +69,10 @@ describe("resolveContentTerminalText", () => {
 
   it("uses the real public origin passed in, not a hardcoded localhost, for navigation commands", async () => {
     const text = await resolveContentTerminalText("", NO_PARAMS, {
-      origin: "https://dualis.example.com",
+      origin: "https://deployed.example.com",
       colors: false,
     });
-    expect(text).toContain("https://dualis.example.com/help");
+    expect(text).toContain("https://deployed.example.com/help");
     expect(text).not.toContain("localhost");
   });
 

@@ -41,9 +41,9 @@ describe("content-service", () => {
   });
 
   it("getHelpContent uses a different origin when given one (not hardcoded localhost)", async () => {
-    const deployed = await getHelpContent("https://dualis.example.com");
+    const deployed = await getHelpContent("https://deployed.example.com");
     for (const example of deployed.curlExamples) {
-      expect(example.command).toContain("https://dualis.example.com");
+      expect(example.command).toContain("https://deployed.example.com");
       expect(example.command).not.toContain("localhost");
     }
   });

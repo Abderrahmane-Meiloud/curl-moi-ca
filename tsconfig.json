@@ -30,5 +30,5 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", ".phase01-backup", ".phase-tmp", ".phase02-06-checkpoint"]
+  "exclude": ["node_modules"]
 }

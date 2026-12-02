@@ -21,7 +21,7 @@ function linesOf(text: string): string[] {
   return text.split("\n");
 }
 
-/** Width must stay ≤80 once ANSI is stripped — explicit per the Phase 07 brief, even though `displayWidth` already ignores ANSI internally. */
+/** Width must stay ≤80 once ANSI is stripped, even though `displayWidth` already ignores ANSI internally. */
 function expectAllLinesWithinWidth(text: string) {
   for (const line of linesOf(stripAnsi(text))) {
     expect(displayWidth(line)).toBeLessThanOrEqual(MAX_WIDTH);
@@ -68,8 +68,8 @@ describe("renderHomeText", () => {
   });
 
   it("includes the real public origin in navigation commands, not a hardcoded one", async () => {
-    const text = renderHomeText(await getHomeContent(), "https://dualis.example.com");
-    expect(text).toContain("curl.exe --max-time 10 https://dualis.example.com/dashboard");
+    const text = renderHomeText(await getHomeContent(), "https://deployed.example.com");
+    expect(text).toContain("curl.exe --max-time 10 https://deployed.example.com/dashboard");
   });
 });
 

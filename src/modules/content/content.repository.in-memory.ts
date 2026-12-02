@@ -1,4 +1,4 @@
-import { DemoResourceSchema, type DemoResource } from "./content.models";
+import { ResourceItemSchema, type ResourceItem } from "./content.models";
 import type { ContentRepository } from "./content.repository";
 import { RESOURCES } from "./content.fixtures";
 
@@ -11,10 +11,10 @@ import { RESOURCES } from "./content.fixtures";
 
 // Validated once at module load: fails fast on malformed fixture data
 // rather than letting it silently reach a renderer.
-const VALIDATED_RESOURCES = DemoResourceSchema.array().parse(RESOURCES);
+const VALIDATED_RESOURCES = ResourceItemSchema.array().parse(RESOURCES);
 
 export class InMemoryContentRepository implements ContentRepository {
-  async getResources(): Promise<DemoResource[]> {
+  async getResources(): Promise<ResourceItem[]> {
     return VALIDATED_RESOURCES;
   }
 }

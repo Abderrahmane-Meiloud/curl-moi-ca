@@ -1,5 +1,5 @@
 /**
- * Enforceable architecture checks for DUALIS (Phase 01.1, Gate D).
+ * Enforceable architecture checks for curl-moi ça's `src/` module graph.
  *
  * Uses the TypeScript compiler API (already a project dependency — no new
  * tooling added) to parse real import/export AST nodes, not regex, so

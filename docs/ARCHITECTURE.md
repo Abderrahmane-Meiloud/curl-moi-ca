@@ -1,23 +1,18 @@
-# DUALIS — Architecture (Phase 02–06)
+# curl-moi ça — Architecture
 
-Updated for the integrated Phase 02–06 build (visual system, six public
-routes, extended terminal/HTTP plumbing). Phase 01.1's feature-based
-modular structure is preserved and extended, not replaced — see
-`docs/DECISIONS.md` for why each boundary exists and
-`docs/PHASE_02_06_REPORT.md` for build evidence. Earlier phase reports
-(`docs/PHASE_01_REPORT.md`, `docs/PHASE_01_1_REPORT.md`) remain accurate
-for their own scope.
+See `docs/DECISIONS.md` for why each boundary exists and `docs/DESIGN_SYSTEM.md`
+for the visual/token system.
 
 ## Goal
 
-One application, two representations, one source of truth — now across
-six public routes instead of two. The same public GET/HEAD request is
-answered either as normal HTML (browser) or as readable, ≤80-column UTF-8
-plain text (`curl`), from the exact same underlying data, for:
+One application, two representations, one source of truth, across six
+public routes. The same public GET/HEAD request is answered either as
+normal HTML (browser) or as readable, ≤80-column UTF-8 plain text (`curl`),
+from the exact same underlying data:
 
 | Route | Purpose |
-|---|---|
-| `/` | Home: tagline, demo stats, demo resources |
+| --- | --- |
+| `/` | Home: tagline, key figures, resources |
 | `/dashboard` | Aggregated summary: stats, a real category breakdown, the real route overview |
 | `/explore` | Searchable/filterable resource list (`?q=`, `?category=`) |
 | `/explore/[id]` | Resource detail; a real 404 for an unknown id |
@@ -44,7 +39,7 @@ src/
   modules/
     content/                             The one feature this app has today.
       content.models.ts                  DOMAIN: zod schemas + inferred types
-                                          (DemoStat, DemoResource, CurlExample,
+                                          (StatItem, ResourceItem, CurlExample,
                                           NavLink, RouteInfo, HomeContent,
                                           HelpContent, DashboardContent,
                                           ExploreContent, ExploreDetailContent,
@@ -54,7 +49,7 @@ src/
       content.repository.in-memory.ts    INFRASTRUCTURE: the only concrete
                                           implementation, validates fixtures
                                           with the zod schemas.
-      content.fixtures.ts                INFRASTRUCTURE: raw demo data, incl.
+      content.fixtures.ts                INFRASTRUCTURE: raw content data, incl.
                                           ROUTE_OVERVIEW (real route metadata).
       composition.ts                     COMPOSITION: the one file that wires
                                           the concrete repository to the
@@ -85,34 +80,33 @@ src/
                                           + path helpers.
       terminal-response.ts               Generic terminal response headers/404 body.
     terminal/
-      text.ts, layout.ts                 The reusable text-formatting engine
-                                          (unchanged since Phase 01).
+      text.ts, layout.ts                 The reusable text-formatting engine.
 
   shared/
     ui/                                  Generic React UI, no feature knowledge.
-      Badge.tsx, CodeBlock.tsx, CopyButton.tsx, Section.tsx,
+      BrandMark.tsx, CodeBlock.tsx, CopyButton.tsx, Section.tsx,
       SiteHeader.tsx, SiteFooter.tsx, cn.ts
 
   proxy.ts                               Next's Proxy convention. Thin: calls
                                           platform/http, no data fetching.
-                                          config.matcher now lists all six
+                                          config.matcher lists all six
                                           routes (one dynamic pattern).
 
 tests/
   unit/                                  Mirrors the src/ layout above, plus:
-    architecture.test.ts                 Gate D: import-graph/layer/route-
-                                          registry checks against the real
-                                          src/ tree, with negative fixtures
-                                          (now also covering the dynamic
-                                          explore/:id dispatch and the
-                                          application-must-not-depend-on-
-                                          terminal-presentation rule).
+    architecture.test.ts                 Import-graph/layer/route-registry
+                                          checks against the real src/ tree,
+                                          with negative fixtures (also
+                                          covering the dynamic explore/:id
+                                          dispatch and the application-must-
+                                          not-depend-on-terminal-presentation
+                                          rule).
   integration/verify-http.mjs            Real-server HTTP verification,
-                                          now covering all six routes.
+                                          covering all six routes.
   e2e/pages.spec.ts                      Playwright, desktop + mobile,
-                                          now covering search/filter,
-                                          detail 404, Playground tab
-                                          switching, and the mobile menu.
+                                          covering search/filter, detail 404,
+                                          Playground tab switching, and the
+                                          mobile menu.
 
 scripts/
   check-architecture.mjs                 Pure, AST-based (TypeScript compiler
@@ -211,26 +205,21 @@ test file.
 `/playground` is deliberately **not** rewritten to a React-rendered HTML
 blob for curl: it has its own short, honest terminal notice
 (`renderPlaygroundTerminalNotice()`) explaining it's a web-only comparison
-tool and pointing to the real terminal routes it compares — "useful text
-help," per the brief, rather than a disguised or unhelpful response.
+tool and pointing to the real terminal routes it compares — useful text,
+rather than a disguised or unhelpful response.
 
 ## Terminal rendering engine
 
-Unchanged since Phase 01: `platform/terminal/{text,layout}.ts` are the
-reusable primitives. `modules/content/terminal/blocks.ts` gained
-`categoryBreakdownTable()`, `routesTable()`, and `exploreSummaryLine()` for
-the new pages, built from the *same* generic `table()`/`alignedList()`/
-`paragraph()` primitives — no new engine primitives were needed.
+`platform/terminal/{text,layout}.ts` are the reusable primitives.
+`modules/content/terminal/blocks.ts` builds `categoryBreakdownTable()`,
+`routesTable()`, `exploreSummaryLine()`, and the other page blocks from the
+same generic `table()`/`alignedList()`/`paragraph()` primitives.
 
 ## Web foundation
 
-See `docs/DESIGN_SYSTEM.md` for the full token/typography/spacing spec and
-`docs/PHASE_02_06_REPORT.md` for screenshots. `shared/ui/SiteHeader.tsx`
-(with a real, keyboard-accessible mobile menu) and `SiteFooter.tsx` are new
-and used by all six pages, replacing the per-page inline header/footer
-markup Phase 01 had. UI copy is French from this phase onward (see
-`docs/DECISIONS.md` for the specific, bounded set of pre-existing test
-assertions this required updating).
+See `docs/DESIGN_SYSTEM.md` for the full token/typography/spacing spec.
+`shared/ui/SiteHeader.tsx` (with a real, keyboard-accessible mobile menu)
+and `SiteFooter.tsx` are used by all six pages.
 
 ## Testing layout
 

@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 /**
- * HTTP integration verification for DUALIS Phase 01.
+ * HTTP integration verification for curl-moi ça.
  *
  * Starts a real `next start` (production) server, drives it with the real
- * Windows curl.exe, and checks the requirements from PROMPT_PHASE_01.md:
- * status codes, Content-Type, Vary/Cache-Control, HEAD behavior, query
- * preservation, unknown-route 404 handling, the 80-column terminal limit,
- * shared-data parity between representations, and a browser->curl->browser
- * sequence on the SAME URL to catch cache contamination. Stops the server
- * it started (and only that server) when done, and always exits non-zero
- * if any check failed — this script never fabricates a PASS.
+ * Windows curl.exe, and checks: status codes, Content-Type, Vary/
+ * Cache-Control, HEAD behavior, query preservation, unknown-route 404
+ * handling, the 80-column terminal limit, shared-data parity between
+ * representations, and a browser->curl->browser sequence on the SAME URL
+ * to catch cache contamination. Stops the server it started (and only
+ * that server) when done, and always exits non-zero if any check failed —
+ * this script never fabricates a PASS.
  */
 
 import { spawn, execFile, execFileSync } from "node:child_process";
@@ -142,7 +142,7 @@ async function curl(tmpDir, label, args) {
   };
 }
 
-/** Visible width after stripping ANSI — explicit per the Phase 07 brief. */
+/** Visible width after stripping ANSI, to verify the 80-column terminal limit. */
 function maxLineWidth(body) {
   const plain = stripAnsi(body);
   return Math.max(0, ...plain.split(/\r?\n/).map((line) => stringWidth(line)));
@@ -154,7 +154,7 @@ async function main() {
   console.log(`Starting production server on ${baseUrl} ...`);
   const server = startServer(port);
 
-  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "dualis-http-verify-"));
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "curl-moi-ca-http-verify-"));
   let exitCode = 0;
 
   try {
@@ -517,8 +517,8 @@ async function main() {
       `status=${browserPlayground.status}`
     );
 
-    // 14. The default Next.js favicon was intentionally removed (Phase 07);
-    // confirm it's genuinely gone (real 404) AND that the proxy still never
+    // 14. The default Next.js favicon was intentionally removed; confirm
+    // it's genuinely gone (real 404) AND that the proxy still never
     // rewrites asset-shaped paths to a terminal text/plain response.
     const curlAsset = await curl(tmpDir, "curl-asset", ["--max-time", "10", `${baseUrl}/favicon.ico`]);
     record(

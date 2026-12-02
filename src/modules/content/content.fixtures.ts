@@ -1,11 +1,11 @@
-import type { DemoResource, NavLink, RouteInfo } from "./content.models";
+import type { ResourceItem, NavLink, RouteInfo } from "./content.models";
 
 /**
- * Single source of truth for DUALIS's content data. Both the HTML renderer
- * and the terminal text renderer read from these same constants (via
- * `content.service.ts`) so the two representations never drift.
+ * Single source of truth for curl-moi ça's content data. Both the HTML
+ * renderer and the terminal text renderer read from these same constants
+ * (via `content.service.ts`) so the two representations never drift.
  *
- * UI copy is French; the DUALIS brand name and literal `curl.exe` shell
+ * UI copy is French; the brand name and literal `curl.exe` shell
  * commands are intentionally left untranslated. Key figures shown to users
  * (route/resource counts) are computed in `content.service.ts` from this
  * data and from `platform/terminal/text.ts`'s `DEFAULT_WIDTH` — never
@@ -16,7 +16,7 @@ export const SITE_TITLE = "curl-moi ça";
 
 export const SITE_TAGLINE = "Une application. Deux représentations. Une seule source de vérité.";
 
-export const RESOURCES: DemoResource[] = [
+export const RESOURCES: ResourceItem[] = [
   {
     id: "negotiation",
     title: "Négociation de contenu HTTP",
@@ -130,7 +130,7 @@ export const HELP_NOTES: string[] = [
 ];
 
 /**
- * Describes DUALIS's own actual public routes — used on the dashboard and
+ * Describes curl-moi ça's own actual public routes — used on the dashboard and
  * in the terminal's key-figures summary. `hasTerminal` mirrors
  * `platform/http/terminal-routes.ts`'s `TERMINAL_PATHS` (checked for
  * consistency by `tests/unit/architecture.test.ts`), so this is real,

@@ -1,7 +1,7 @@
 import {
   NavLinkSchema,
   type DashboardContent,
-  type DemoStat,
+  type StatItem,
   type ExploreContent,
   type ExploreDetailContent,
   type HelpContent,
@@ -29,7 +29,7 @@ const NAV_LINKS = NavLinkSchema.array().parse(HOME_NAV_LINKS);
  * hardcoded — so they stay accurate as routes/resources change.
  */
 
-function computeKeyFigures(resourceCount: number): DemoStat[] {
+function computeKeyFigures(resourceCount: number): StatItem[] {
   const terminalRouteCount = ROUTE_OVERVIEW.filter((r) => r.hasTerminal).length;
   return [
     {

@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * DUALIS design tokens — warm editorial direction, matching Othila
+ * curl-moi ça design tokens — warm editorial direction, matching Othila
  * Academy's visual direction (not its logo/content). Light theme only, by
  * design, regardless of OS preference — see docs/DECISIONS.md. Fonts are
  * local/system stacks only — no external font fetch at build time.

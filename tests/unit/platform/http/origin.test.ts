@@ -19,14 +19,14 @@ describe("resolveOriginFromRequest", () => {
   });
 
   it("prefers a configured NEXT_PUBLIC_SITE_URL over the request's own origin (deployed mode)", () => {
-    process.env[ENV_KEY] = "https://dualis.example.com";
+    process.env[ENV_KEY] = "https://deployed.example.com";
     const request = new Request("http://localhost:3000/");
-    expect(resolveOriginFromRequest(request)).toBe("https://dualis.example.com");
+    expect(resolveOriginFromRequest(request)).toBe("https://deployed.example.com");
   });
 
   it("strips a trailing slash from the configured origin", () => {
-    process.env[ENV_KEY] = "https://dualis.example.com/";
+    process.env[ENV_KEY] = "https://deployed.example.com/";
     const request = new Request("http://localhost:3000/");
-    expect(resolveOriginFromRequest(request)).toBe("https://dualis.example.com");
+    expect(resolveOriginFromRequest(request)).toBe("https://deployed.example.com");
   });
 });

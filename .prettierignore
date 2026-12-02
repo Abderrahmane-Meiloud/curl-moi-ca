@@ -1,10 +1,4 @@
 node_modules
-PROMPT_PHASE_01.md
-PROMPT_PHASE_01_1.md
-PROMPT_DUALIS_COMPLETION.md
-.phase01-backup
-.phase-tmp
-.phase02-06-checkpoint
 .next
 coverage
 playwright-report

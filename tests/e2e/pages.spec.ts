@@ -1,10 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 /**
- * Covers all 6 public routes. UI copy is French from Phase 02 onward (see
- * docs/DECISIONS.md); label assertions below use the current French text
- * ("Accueil"/"Aide"/"Démo"/"Copier la commande") rather than Phase 01's
- * original English ("Home"/"Help"/"Demo data"/"Copy command").
+ * Covers all 6 public routes, desktop and mobile, in French (see
+ * docs/DECISIONS.md for why French is the primary UI language).
  */
 
 test.describe("Home (/)", () => {

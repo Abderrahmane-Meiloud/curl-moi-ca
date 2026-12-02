@@ -1,5 +1,5 @@
 /**
- * Pure HTTP content-negotiation logic for DUALIS.
+ * Pure HTTP content-negotiation logic for curl-moi ça.
  *
  * Decides, for a single request, whether the terminal (text/plain) or the
  * browser (text/html) representation should be served. This module has no

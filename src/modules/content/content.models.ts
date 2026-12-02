@@ -5,10 +5,10 @@ import { z } from "zod";
  * and the terminal text renderer. Keeping one set of types for both
  * guarantees the two representations stay structurally identical.
  *
- * The raw data primitives (`DemoStat`, `DemoResource`, `CurlExample`,
+ * The raw data primitives (`StatItem`, `ResourceItem`, `CurlExample`,
  * `NavLink`, `RouteInfo`) are defined as zod schemas rather than plain
  * interfaces. The repository validates fixture data against these schemas
- * at startup (see `content.repository.in-memory.ts`), so malformed demo
+ * at startup (see `content.repository.in-memory.ts`), so malformed fixture
  * data fails fast with a clear error instead of silently reaching a
  * renderer.
  * This also anticipates a future repository implementation backed by a
@@ -16,22 +16,22 @@ import { z } from "zod";
  * actually load-bearing, not just a formality.
  */
 
-export const DemoStatSchema = z.object({
+export const StatItemSchema = z.object({
   id: z.string().min(1),
   label: z.string().min(1),
   value: z.string().min(1),
   unit: z.string().min(1).optional(),
   note: z.string().min(1).optional(),
 });
-export type DemoStat = z.infer<typeof DemoStatSchema>;
+export type StatItem = z.infer<typeof StatItemSchema>;
 
-export const DemoResourceSchema = z.object({
+export const ResourceItemSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
   summary: z.string().min(1),
   category: z.string().min(1),
 });
-export type DemoResource = z.infer<typeof DemoResourceSchema>;
+export type ResourceItem = z.infer<typeof ResourceItemSchema>;
 
 export const CurlExampleSchema = z.object({
   label: z.string().min(1),
@@ -49,8 +49,8 @@ export interface HomeContent {
   title: string;
   tagline: string;
   intro: string;
-  stats: DemoStat[];
-  resources: DemoResource[];
+  stats: StatItem[];
+  resources: ResourceItem[];
   navLinks: NavLink[];
 }
 
@@ -78,7 +78,7 @@ export interface CategoryCount {
 export interface DashboardContent {
   title: string;
   intro: string;
-  stats: DemoStat[];
+  stats: StatItem[];
   categoryBreakdown: CategoryCount[];
   routes: RouteInfo[];
   navLinks: NavLink[];
@@ -87,7 +87,7 @@ export interface DashboardContent {
 export interface ExploreContent {
   title: string;
   intro: string;
-  resources: DemoResource[];
+  resources: ResourceItem[];
   categories: string[];
   query: string;
   selectedCategory: string | null;
@@ -97,7 +97,7 @@ export interface ExploreContent {
 
 export interface ExploreDetailContent {
   title: string;
-  resource: DemoResource;
+  resource: ResourceItem;
   navLinks: NavLink[];
 }
 

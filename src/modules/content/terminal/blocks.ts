@@ -1,8 +1,8 @@
 import type {
   CategoryCount,
   CurlExample,
-  DemoResource,
-  DemoStat,
+  ResourceItem,
+  StatItem,
   NavLink,
   RouteInfo,
 } from "@/modules/content/content.models";
@@ -18,7 +18,7 @@ import { paint } from "@/platform/terminal/ansi";
  * width-correct plain lines — see `platform/terminal/ansi.ts`.
  */
 
-/** "DUALIS / PAGE LABEL" + a full-width divider — the compact branded header. */
+/** "APP NAME / PAGE LABEL" + a full-width divider — the compact branded header. */
 export function brandHeader(
   appName: string,
   pageLabel: string,
@@ -46,7 +46,7 @@ export function introBlock(text: string, width: number = DEFAULT_WIDTH): string[
   return paragraph(text, width);
 }
 
-export function statsTable(stats: DemoStat[], width: number = DEFAULT_WIDTH): string[] {
+export function statsTable(stats: StatItem[], width: number = DEFAULT_WIDTH): string[] {
   const rows = stats.map((stat) => [
     stat.label,
     stat.unit ? `${stat.value} ${stat.unit}` : stat.value,
@@ -55,7 +55,7 @@ export function statsTable(stats: DemoStat[], width: number = DEFAULT_WIDTH): st
   return table(["Mesure", "Valeur", "Remarque"], rows, width);
 }
 
-export function resourcesList(resources: DemoResource[], width: number = DEFAULT_WIDTH): string[] {
+export function resourcesList(resources: ResourceItem[], width: number = DEFAULT_WIDTH): string[] {
   if (resources.length === 0) {
     return paragraph("Aucune ressource ne correspond à cette recherche ou à ce filtre.", width);
   }

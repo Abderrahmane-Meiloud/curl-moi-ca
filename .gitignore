@@ -39,16 +39,6 @@ yarn-error.log*
 # vercel
 .vercel
 
-# Phase 01.1 rollback backup and scratch scripts (no git existed at time of
-# refactor, so this is the non-destructive local rollback copy; see
-# docs/PHASE_01_1_REPORT.md "Rollback method")
-/.phase01-backup
-/.phase-tmp
-
-# Phase 02-06 checkpoint (same rationale, taken before integrated-phase work;
-# see docs/PHASE_02_06_REPORT.md "Rollback method")
-/.phase02-06-checkpoint
-
 # typescript
 *.tsbuildinfo
 next-env.d.ts

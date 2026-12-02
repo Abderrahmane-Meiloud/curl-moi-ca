@@ -20,8 +20,7 @@ const SRC_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "
  * `src/` import graph — these are the tests that actually protect the
  * architecture going forward. The "negative fixtures" block demonstrates
  * that the checking functions themselves catch a real violation when one
- * exists, per the Phase 01.1 brief's "test the checks" requirement — it
- * does this with small in-memory fake graphs, not by temporarily breaking
+ * exists, using small in-memory fake graphs, not by temporarily breaking
  * real source files.
  *
  * Known limitation (documented, not fixed here): this analyzes only
