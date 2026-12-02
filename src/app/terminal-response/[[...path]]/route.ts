@@ -8,7 +8,7 @@ import { resolveContentTerminalText } from "@/modules/content/terminal/registry"
  * via an internal rewrite from `proxy.ts`, which preserves the original
  * public URL — curl never sees `/terminal-response/...` in practice.
  * Visiting it directly also works (it is not a security boundary), which
- * is intentional: it serves the same public demo content either way.
+ * is intentional: it serves the same public content either way.
  *
  * This file is intentionally thin: response-shaping is generic
  * (`platform/http/terminal-response.ts`) and renderer dispatch is

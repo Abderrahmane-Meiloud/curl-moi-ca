@@ -17,6 +17,14 @@ stat row, a filter-chip + card-grid catalogue section, a numbered process
 section, an FAQ, a footer with link columns) — not its colors, copy, or
 branding, all of which are original to this project.
 
+**Logo authorization: pending.** `public/othila-logo.png` (reused as
+`src/app/icon.png`, the app favicon, and shown via `BrandMark.tsx`) is
+Othila Academy's own official logo, not an original asset of this project.
+No documented permission from Othila Academy for this specific use is on
+file in this repository — treat it as unauthorized until confirmed
+otherwise, and replace it with original artwork if permission cannot be
+obtained before any public/competition submission.
+
 ## Color tokens
 
 Defined as CSS custom properties in `src/app/globals.css`, mapped into

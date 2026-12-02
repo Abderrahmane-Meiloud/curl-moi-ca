@@ -209,8 +209,15 @@ does not prove remote/deployed performance.
 
 ## Team information
 
-- **Team:** LET'S CODE
+- **Participating team:** LET'S CODE
 - **Institution:** SupNum — Institut Supérieur du Numérique, Mauritania
 - **Competition:** Nuit de l'Info 2026
 - **Challenge:** curl-moi ça
-- **Challenge organizer:** Othila Academy
+- **Challenge organizer (not a team member):** Othila Academy
+
+**Branding note:** `public/othila-logo.png` (also used as the app favicon)
+is Othila Academy's own logo, shown here to credit the challenge
+organizer. **Authorization status: pending** — no documented permission
+from Othila Academy for this specific use is on file in this repository.
+Confirm or obtain that permission before any public/competition
+submission; otherwise replace the asset.
