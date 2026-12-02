@@ -1,0 +1,163 @@
+import { describe, expect, it } from "vitest";
+import {
+  displayWidth,
+  padDisplayEnd,
+  sanitizeLine,
+  truncateToWidth,
+  wrapParagraph,
+} from "@/platform/terminal/text";
+import { alignedList, divider, heading, keyValueRows, table } from "@/platform/terminal/layout";
+
+const WIDTH = 80;
+
+function expectAllLinesWithinWidth(lines: string[], width: number = WIDTH) {
+  for (const line of lines) {
+    expect(displayWidth(line)).toBeLessThanOrEqual(width);
+  }
+}
+
+describe("sanitizeLine", () => {
+  it("strips ANSI escape sequences", () => {
+    expect(sanitizeLine("\u001b[31mred text\u001b[0m")).toBe("red text");
+  });
+
+  it("strips control characters", () => {
+    expect(sanitizeLine("a\u0007b\u0000c")).toBe("abc");
+  });
+
+  it("collapses embedded line breaks and tabs into single spaces", () => {
+    expect(sanitizeLine("line one\nline two\ttabbed")).toBe("line one line two tabbed");
+  });
+
+  it("handles empty input", () => {
+    expect(sanitizeLine("")).toBe("");
+  });
+});
+
+describe("displayWidth / padDisplayEnd", () => {
+  it("measures display width for accented and wide characters correctly", () => {
+    expect(displayWidth("café")).toBe(4);
+    expect(displayWidth("日本語")).toBe(6); // each wide char counts as 2 columns
+  });
+
+  it("pads using display width, not string length", () => {
+    const padded = padDisplayEnd("日本", 6);
+    expect(displayWidth(padded)).toBe(6);
+  });
+});
+
+describe("truncateToWidth", () => {
+  it("leaves short strings untouched", () => {
+    expect(truncateToWidth("short", 10)).toBe("short");
+  });
+
+  it("truncates long strings with an ellipsis within the width budget", () => {
+    const result = truncateToWidth("a".repeat(20), 10);
+    expect(displayWidth(result)).toBeLessThanOrEqual(10);
+    expect(result.endsWith("…")).toBe(true);
+  });
+});
+
+describe("wrapParagraph", () => {
+  it("wraps text to the given width", () => {
+    const lines = wrapParagraph("word ".repeat(40).trim(), 20);
+    expectAllLinesWithinWidth(lines, 20);
+    expect(lines.length).toBeGreaterThan(1);
+  });
+
+  it("hard-breaks a long unbroken string with no spaces", () => {
+    const lines = wrapParagraph("x".repeat(200), 20);
+    expectAllLinesWithinWidth(lines, 20);
+  });
+
+  it("returns a single empty line for empty input", () => {
+    expect(wrapParagraph("", 80)).toEqual([""]);
+  });
+
+  it("wraps accented and wide-character text without exceeding width", () => {
+    const lines = wrapParagraph("Chaîne avec accents éàüç ".repeat(10), 30);
+    expectAllLinesWithinWidth(lines, 30);
+  });
+});
+
+describe("heading / divider", () => {
+  it("produces lines within width and an underline no wider than the text", () => {
+    const lines = heading("A reasonably short title", WIDTH);
+    expectAllLinesWithinWidth(lines);
+    expect(lines[lines.length - 1]).toMatch(/^=+$/);
+  });
+
+  it("divider never exceeds the requested width", () => {
+    expect(divider(WIDTH).length).toBe(WIDTH);
+    expect(displayWidth(divider(WIDTH))).toBe(WIDTH);
+  });
+});
+
+describe("keyValueRows", () => {
+  it("keeps every line within width, including wrapped continuations", () => {
+    const rows = [
+      { key: "Metric", value: "A" },
+      { key: "A very long label that should still be bounded", value: "x".repeat(120) },
+      { key: "Empty", value: "" },
+    ];
+    const lines = keyValueRows(rows, WIDTH);
+    expectAllLinesWithinWidth(lines);
+    expect(lines.length).toBeGreaterThanOrEqual(rows.length);
+  });
+
+  it("handles an empty row list", () => {
+    expect(keyValueRows([], WIDTH)).toEqual([]);
+  });
+
+  it("stays within width in a narrow layout", () => {
+    const lines = keyValueRows(
+      [{ key: "Label", value: "A moderately long value that needs wrapping" }],
+      24
+    );
+    expectAllLinesWithinWidth(lines, 24);
+  });
+});
+
+describe("table", () => {
+  it("keeps every border and content line within width", () => {
+    const lines = table(
+      ["Metric", "Value", "Note"],
+      [
+        ["Public URLs", "2", "/ and /help"],
+        ["Max width", "80", "columns, enforced on every line of output"],
+      ],
+      WIDTH
+    );
+    expectAllLinesWithinWidth(lines);
+    expect(lines[0]).toMatch(/^\+.*\+$/);
+  });
+
+  it("stays within a narrower width", () => {
+    const lines = table(["A", "B"], [["short", "x".repeat(50)]], 40);
+    expectAllLinesWithinWidth(lines, 40);
+  });
+
+  it("returns an empty array when there are no headers", () => {
+    expect(table([], [])).toEqual([]);
+  });
+});
+
+describe("alignedList", () => {
+  it("keeps every line within width for long free-text bodies", () => {
+    const lines = alignedList(
+      [
+        {
+          heading: "A resource title",
+          fields: [{ label: "Category", value: "Architecture" }],
+          body: "A long summary sentence that definitely needs to be wrapped across several lines of terminal output to stay readable.",
+        },
+      ],
+      WIDTH
+    );
+    expectAllLinesWithinWidth(lines);
+  });
+
+  it("handles an empty item list", () => {
+    expect(alignedList([], WIDTH)).toEqual([]);
+  });
+});

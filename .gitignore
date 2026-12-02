@@ -1,0 +1,54 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+/playwright-report
+/test-results
+/blob-report
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files (can opt-in for committing if needed)
+.env*
+
+# vercel
+.vercel
+
+# Phase 01.1 rollback backup and scratch scripts (no git existed at time of
+# refactor, so this is the non-destructive local rollback copy; see
+# docs/PHASE_01_1_REPORT.md "Rollback method")
+/.phase01-backup
+/.phase-tmp
+
+# Phase 02-06 checkpoint (same rationale, taken before integrated-phase work;
+# see docs/PHASE_02_06_REPORT.md "Rollback method")
+/.phase02-06-checkpoint
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
