@@ -41,6 +41,7 @@ the organizer and are out of this repository's control.
 - **Next.js 16** (App Router, Proxy, Route Handlers), **React 19**,
   **TypeScript** (strict mode)
 - **Tailwind CSS v4** with CSS-variable design tokens
+- **GSAP** for the home page's hero entrance animation (reduced-motion aware)
 - **zod** for fixture/content schema validation
 - **Vitest** (unit), **Playwright** (end-to-end), a custom HTTP
   integration script driving the real Windows `curl.exe`

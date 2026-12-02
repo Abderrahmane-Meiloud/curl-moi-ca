@@ -126,9 +126,17 @@ across the e2e suite, not synthetic coordinates).
 ## Reduced motion
 
 A single `prefers-reduced-motion: reduce` block in `globals.css` collapses
-all animation/transition durations to near-zero and disables smooth
-scrolling. The only transitions in the app are `transition-opacity`/
-`transition-colors` on buttons/links for hover states — no animations.
+all CSS animation/transition durations to near-zero and disables smooth
+scrolling. The only CSS transitions in the app are `transition-opacity`/
+`transition-colors` on buttons/links for hover states.
+
+The home page's hero (`src/shared/ui/HeroReveal.tsx`) adds one GSAP-driven
+entrance animation — the hero text/logo and the stat row fade/rise in on
+mount, staggered. It checks `prefers-reduced-motion` itself (via
+`window.matchMedia`) and skips the animation entirely when set, consistent
+with the CSS rule above; content is already present in the server-rendered
+HTML either way, so reduced motion loses only the entrance effect, never
+the content.
 
 ## Component states (the "eight states" a reusable component should define)
 

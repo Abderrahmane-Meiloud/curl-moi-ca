@@ -4,6 +4,7 @@ import { getHomeContent } from "@/modules/content/content.service";
 import { getPublicOrigin } from "@/platform/http/origin";
 import { BrandMark } from "@/shared/ui/BrandMark";
 import { CodeBlock } from "@/shared/ui/CodeBlock";
+import { HeroReveal } from "@/shared/ui/HeroReveal";
 import { Section } from "@/shared/ui/Section";
 import { SiteFooter } from "@/shared/ui/SiteFooter";
 import { SiteHeader } from "@/shared/ui/SiteHeader";
@@ -34,7 +35,7 @@ export default async function HomePage() {
 
       <main className="flex-1">
         <section className="hero-gradient">
-          <div className="mx-auto grid max-w-5xl gap-10 px-6 py-16 sm:py-24 lg:grid-cols-[1fr_auto] lg:items-center">
+          <HeroReveal className="mx-auto grid max-w-5xl gap-10 px-6 py-16 sm:py-24 lg:grid-cols-[1fr_auto] lg:items-center">
             <div>
               <h1 className="max-w-2xl font-serif text-4xl leading-tight text-hero-foreground sm:text-5xl">
                 {highlightTagline(content.tagline)}
@@ -51,11 +52,15 @@ export default async function HomePage() {
               </div>
             </div>
             <BrandMark className="hidden h-32 w-32 text-accent-vivid lg:block" />
-          </div>
+          </HeroReveal>
         </section>
 
         <div className="border-b border-border bg-surface-alt">
-          <dl className="mx-auto grid max-w-5xl gap-6 px-6 py-8 sm:grid-cols-3">
+          <HeroReveal
+            as="dl"
+            className="mx-auto grid max-w-5xl gap-6 px-6 py-8 sm:grid-cols-3"
+            delay={0.2}
+          >
             {content.stats.map((stat) => (
               <div key={stat.id}>
                 <dd className="font-serif text-3xl text-foreground">
@@ -65,7 +70,7 @@ export default async function HomePage() {
                 <dt className="mt-1 text-sm text-muted">{stat.label}</dt>
               </div>
             ))}
-          </dl>
+          </HeroReveal>
         </div>
 
         <div className="mx-auto max-w-5xl px-6">
