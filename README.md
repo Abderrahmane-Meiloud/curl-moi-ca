@@ -245,3 +245,4 @@ organizer. **Authorization status: pending** — no documented permission
 from Othila Academy for this specific use is on file in this repository.
 Confirm or obtain that permission before any public/competition
 submission; otherwise replace the asset.
+"# curl-moi-ca" 
